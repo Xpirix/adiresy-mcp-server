@@ -1,0 +1,41 @@
+[project]
+name = "adiresy-mcp"
+version = "0.1.0"
+description = "Adiresy MCP server: find places and building codes in Madagascar over the public API"
+requires-python = ">=3.12"
+# Floors match the versions nixpkgs ships (nix/mcp.nix builds from nixpkgs).
+dependencies = [
+    "mcp>=1.26,<2",
+    "httpx>=0.27",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+adiresy-mcp = "adiresy_mcp.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/adiresy_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.uv]
+# Test against what production runs: nixpkgs (nixos-26.05) ships mcp 1.26.0.
+constraint-dependencies = ["mcp==1.26.0"]
