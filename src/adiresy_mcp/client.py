@@ -62,6 +62,11 @@ def _error_for(response: httpx.Response, settings: Settings) -> ToolError:
     if status == 404:
         return ToolError(message or "Not found.")
     if status == 400:
+        if isinstance(body, dict) and body.get("field") == "within":
+            return ToolError(
+                f"{message or 'Unknown area.'} The area must name one place: ask the person "
+                "which one they mean, or pass its pcode as area."
+            )
         return ToolError(message or "The API rejected these arguments.")
     return ToolError("The Adiresy API is unavailable right now. Try again in a moment.")
 

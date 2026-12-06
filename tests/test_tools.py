@@ -208,9 +208,10 @@ def _geo(results_by_level: dict[str, list[dict]]):
     ("Andohalo", {"fokontany": [{"name": "Andohalo", "pcode": "MG11101006001"},
                                 {"name": "Andohalobe", "pcode": "MG23207151006"}]},
      "MG11101006001", "lycée"),
-    ("Tana", {}, None, "lycée Tana"),
+    # No unit has that exact name: the API reads it (towns) as a strict filter.
+    ("Tana", {}, "Tana", "lycée"),
 ])
-def test_area_becomes_a_pcode_or_query_text(client, api, area, geo, within, q):
+def test_area_becomes_a_strict_within(client, api, area, geo, within, q):
     for level, path in (("commune", "communes"), ("fokontany", "fokontany"),
                         ("district", "districts")):
         api.on(f"/geo/{path}/", _geo(geo).get(level, {"count": 0, "results": []}))
@@ -232,6 +233,17 @@ def test_area_naming_several_places_is_listed(client, api):
     assert "Commune Alarobia (Antananarivo-Avaradrano, pcode MG11102010)" in text
     assert "Fokontany Alarobia (Toamasina I" in text
     assert not any(r.url.path.endswith("/landmarks/resolve/") for r in api.requests)
+
+
+def test_area_the_api_does_not_know_is_a_tool_error(client, api):
+    for path in ("communes", "fokontany", "districts"):
+        api.on(f"/geo/{path}/", {"count": 0, "results": []})
+    api.on("/landmarks/resolve/", status=400, body={
+        "status": "error", "code": "INVALID_PARAMS", "field": "within",
+        "message": "Aucune zone ne s'appelle « Xyz ».",
+    })
+    text = error_text(call(client, "find_place", {"query": "CENI", "area": "Xyz"}))
+    assert "Aucune zone" in text and "pass its pcode as area" in text
 
 
 # ── Error mapping ────────────────────────────────────────────────────────────

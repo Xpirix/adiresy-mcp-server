@@ -161,13 +161,16 @@ def _key(ctx: Context, settings: Settings) -> str:
     return key
 
 
-async def resolve_area(api: AdiresyClient, area: str) -> tuple[str | None, str | None]:
-    """(pcode, None) for a pcode or a name that names one unit; (None, name)
-    when no unit has that exact name, so the resolver reads it from the text
-    (it knows city names such as Tana). Several units with that name are a
-    tool error listing them, so the model can ask."""
+async def resolve_area(api: AdiresyClient, area: str) -> str:
+    """The `within` the resolver gets: always a strict filter.
+
+    A pcode, or the pcode of the one unit with that exact name. A name no
+    unit has exactly (« Antananarivo », « Tana ») goes to the API as is: it
+    reads town names as their Districts, and refuses an unknown one. Several
+    units with that name are a tool error listing them, so the model can ask.
+    """
     if validation.is_pcode(area):
-        return area.upper(), None
+        return area.upper()
     wanted = fold(area)
     exact: list[dict] = []
     for level, path in AREA_LEVELS:
@@ -176,7 +179,7 @@ async def resolve_area(api: AdiresyClient, area: str) -> tuple[str | None, str |
             if fold(row.get("name", "")) == wanted:
                 exact.append({"level": level, **row})
     if len(exact) == 1:
-        return exact[0]["pcode"], None
+        return exact[0]["pcode"]
     if len(exact) > 1:
         shown = exact[: config.AREA_CHOICES_SHOWN]
         listed = "; ".join(
@@ -189,7 +192,7 @@ async def resolve_area(api: AdiresyClient, area: str) -> tuple[str | None, str |
             f"Several places are named « {area} »: {listed}{more}. Ask the person which one, "
             "then pass its pcode as area."
         )
-    return None, area
+    return area
 
 
 def _landmarks(items: list[dict]) -> list[Landmark]:
@@ -262,7 +265,10 @@ def build_server(settings: Settings | None = None) -> FastMCP:
         ctx: Context,
         area: Annotated[
             str | None,
-            Field(description="Commune, Fokontany or District name, or a pcode (MG…)."),
+            Field(description=(
+                "Only places inside this area: a town (Antananarivo, Toamasina…), a "
+                "Commune, Fokontany or District name, or a pcode (MG…)."
+            )),
         ] = None,
         near_lat: Annotated[
             float | None, Field(description="Favour places near this point.")
@@ -280,11 +286,7 @@ def build_server(settings: Settings | None = None) -> FastMCP:
         except validation.InvalidInput as exc:
             raise ToolError(str(exc)) from None
         async with client(ctx) as api:
-            within = None
-            if area_text:
-                within, in_text = await resolve_area(api, area_text)
-                if in_text and len(f"{q} {in_text}") <= config.QUERY_MAX_CHARS:
-                    q = f"{q} {in_text}"
+            within = await resolve_area(api, area_text) if area_text else None
             data = await api.get("/landmarks/resolve/", {
                 "q": q, "within": within, "candidates": n,
                 "near": f"{near[0]},{near[1]}" if near else None,
