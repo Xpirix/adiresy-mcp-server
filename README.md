@@ -21,6 +21,77 @@ serial). This server is the bridge between the two. An assistant can:
 The server calls the Adiresy API and holds no data of its own, so you need an
 Adiresy API key.
 
+## What people ask
+
+Each prompt below shows what the assistant gets back from the tools, from real
+data. People ask in French, Malagasy or English, and the assistant answers in
+the same language.
+
+### A seller with a customer's code
+
+> Une cliente m'envoie 101-5EAR-01135. C'est où, et je mets combien de temps
+> depuis le marché d'Analakely en voiture ?
+
+`resolve_code`, `find_landmark` and `route`. The building is in Fokontany
+Anjanahary IIn, 5e Arrondissement, Antananarivo: « 180 m à l'est de l'arrêt
+Anjanahary Gerichard, à 190 m à l'est de la N 3 ». From the Analakely market it is
+about 5 minutes by car (3 km), with steps such as « Près d'EPP Soarano, tournez à
+droite sur la route de quartier ». The assistant adds that car times stand in
+for a motorbike and are estimates.
+
+### A survey team in the field
+
+> I'm at -18.9137, 47.5361. Which Commune and Fokontany do I put on the form?
+
+`locate_point`. Fokontany Antsahabe Ankorahotra Ankazoto (MG11101002003),
+Commune 2e Arrondissement, District Antananarivo-Renivohitra, Region
+Analamanga, with the boundary version, the code of the building at that point
+(101-2EAR-28106) and a landmark to check it by: EPP Ampasanisadoda, 60 m to the
+south-east.
+
+### Someone who describes where they live
+
+> J'habite près de la Poste Antaninarenina.
+
+`find_landmark`, then `zone_around`. The assistant finds the post office in
+1er Arrondissement, shows the zone around it on the map, and sends the person a
+link to tap their own building. It never picks a house from words. When several
+places fit, it asks which one.
+
+### Directions for someone's mother, in Malagasy
+
+> Explique en malgache à ma mère comment aller au 101-5EAR-01135 depuis
+> Analakely.
+
+`describe_address` with `lang=mg` and `route`. Every step comes in Malagasy too:
+« Eo akaikin'ny EPP Soarano, mivilia ankavanana amin'ny lalana an-tanàna ». The
+Malagasy wording is still being checked, and the assistant says so.
+
+### A courier and a customer
+
+> Propose un point de rendez-vous connu entre Analakely et 101-5EAR-01135.
+
+`suggest_meeting_point`. Up to three public places between the two, each with
+the minutes from both sides, its Fokontany and a code to share: here Centre
+Médical de Tsiazotafo, 3 minutes from each.
+
+### A delivery round
+
+> Voici mes livraisons de demain : 101-1ERA-24546, 101-5EAR-01135 et
+> 101-2EAR-28106. Regroupe-les par Commune et donne-moi un ordre de passage
+> depuis Analakely.
+
+`plan_trip` with `group_by_commune`. 1er, then 2e, then 5e Arrondissement:
+12 minutes by car for the round, with the time each stop is reached. It takes
+up to 25 stops.
+
+### A code that is one digit short
+
+> Mon code c'est 101-5EAR-0113, vous trouvez ma maison ?
+
+`resolve_code` refuses it. The assistant asks the person to read the code again
+or to tap their building, and never completes it into a code that exists.
+
 ## Tools
 
 | Tool | What it does |
