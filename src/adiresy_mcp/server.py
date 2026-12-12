@@ -9,7 +9,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from . import __version__, resources, widget
 from .common import caller_key as _key  # noqa: F401 - kept for the stdio key test
 from .config import Settings
-from .tools import addresses, landmarks, search
+from .tools import addresses, landmarks, routes, search
 
 INSTRUCTIONS = """\
 Adiresy gives every building in Madagascar a code like 101-ARR6-50418 (District \
@@ -26,6 +26,15 @@ for the person.
 share their location and use locate_point. Never pick a house from words.
 5. resolve_code on the code they chose; describe_address gives the sentence to \
 write on a form.
+
+Direction and time phrases (« après l'église en venant d'Analakely », « à 5 minutes \
+à pied du marché »): find_landmark reads them and returns zone_params; pass them to \
+zone_around, which then follows the road or the travel time instead of a circle.
+
+Routes: route gives directions in local wording, plan_trip orders a delivery \
+round, travel_times compares times, suggest_meeting_point finds a public place \
+between two people. There is no motorbike profile: car times stand in for it, and \
+every time is an estimate; say so.
 
 Rules: only use codes these tools return, never make one up or complete one. \
 Codes never change. Share each code with its adiresy.mg link. Directions use \
@@ -65,6 +74,7 @@ def build_server(settings: Settings | None = None) -> MCPServer:
     ui = widget.ui_meta(apps)
     addresses.register(server, settings, ui)
     landmarks.register(server, settings, ui)
+    routes.register(server, settings, ui)
     search.register(server, settings)
     resources.register(server, settings)
     return server

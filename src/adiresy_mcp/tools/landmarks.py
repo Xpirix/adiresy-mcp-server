@@ -1,6 +1,7 @@
 """Landmarks: from words to a landmark, from a landmark to a zone where the
 person picks the building, and feedback that feeds the alias flow."""
 
+import json
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import Context, MCPServer
@@ -57,6 +58,9 @@ class AreaCandidate(BaseModel):
 
 class Candidate(BaseModel):
     name: str
+    ref_id: str | None = Field(
+        None, description="Reference for the route tools (osm:N123, landmark:…, listing:…)."
+    )
     class_label: str | None = Field(None, description="Kind of place, in French.")
     confidence: float = Field(description="0 to 1.")
     lat: float
@@ -79,6 +83,31 @@ class Question(BaseModel):
     options: list[QuestionOption]
 
 
+class Travel(BaseModel):
+    minutes: int
+    profile: str = Field(description="foot or car.")
+    profile_assumed: bool = Field(description="True: the words did not say how; foot assumed.")
+
+
+class ClausePlace(BaseModel):
+    text: str = Field(description="The words of the clause.")
+    found: bool
+    name: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+
+
+class ZoneParams(BaseModel):
+    """Pass these to zone_around with the chosen landmark's lat and lng."""
+
+    relation: str | None = None
+    distance_m: int | None = None
+    minutes: int | None = None
+    profile: str | None = None
+    coming_from: str | None = Field(None, description="lat,lng of where the person comes from.")
+    heading_to: str | None = Field(None, description="lat,lng of where they head.")
+
+
 class Interpreted(BaseModel):
     place_text: str
     relation: str | None = Field(None, description="near, next_to, opposite, behind, after…")
@@ -93,6 +122,16 @@ class Interpreted(BaseModel):
     found_in_area: bool = Field(
         description="False: nothing by that name in the area given; the candidates are elsewhere."
     )
+    travel: Travel | None = Field(None, description="« à 5 minutes à pied de »: the time stated.")
+    coming_from: ClausePlace | None = Field(
+        None, description="« en venant de … »: where the person comes from."
+    )
+    heading_to: ClausePlace | None = Field(
+        None, description="« … en direction de … » after the landmark: where they head."
+    )
+    zone_params: ZoneParams = Field(
+        default_factory=ZoneParams, description="Pass these to zone_around."
+    )
 
 
 class FindLandmarkResult(BaseModel):
@@ -105,10 +144,24 @@ class FindLandmarkResult(BaseModel):
 
 
 class ZoneResult(BaseModel):
+    kind: str = Field(
+        "circle",
+        description="circle (around the landmark), stretch (the road the direction names) or "
+        "ring (the places the travel time names).",
+    )
     lat: float
     lng: float
     radius_m: int
     relation: str | None = None
+    minutes: int | None = None
+    profile: str | None = None
+    length_m: int | None = Field(None, description="For a stretch: the length of road kept.")
+    shape: dict[str, Any] | None = Field(None, description="GeoJSON of a stretch or ring.")
+    hint: str | None = Field(
+        None,
+        description="add_origin (« après X » needs where the person comes from), "
+        "routing_unavailable (a circle instead) or no_place_at_that_time.",
+    )
     admin: Admin
     buildings_in_zone: int
     codes: list[Code]
@@ -155,6 +208,24 @@ def _find_text(out: FindLandmarkResult) -> str:
         return "\n".join(lines)
     if out.question:
         lines.append(f"Ambiguous. Ask the person: {out.question.text_fr}")
+    i = out.interpreted
+    if i.travel:
+        how = (
+            "on foot (assumed)"
+            if i.travel.profile_assumed
+            else ("on foot" if i.travel.profile == "foot" else "by car")
+        )
+        lines.append(f"Travel time stated: {i.travel.minutes} min {how}.")
+    for label, place in (("Coming from", i.coming_from), ("Heading to", i.heading_to)):
+        if place:
+            lines.append(
+                f"{label}: {place.name} ({place.lat},{place.lng})"
+                if place.found
+                else f"{label} « {place.text} »: not found, ask the person to name it otherwise."
+            )
+    params = i.zone_params.model_dump(exclude_none=True)
+    if params:
+        lines.append(f"zone_around parameters: {json.dumps(params, ensure_ascii=False)}")
     for n, c in enumerate(out.candidates, 1):
         codes = ", ".join(f"{k.code} ({k.distance_m} m)" for k in c.codes) or "none listed"
         kind = f"{c.class_label}, " if c.class_label else ""
@@ -166,9 +237,27 @@ def _find_text(out: FindLandmarkResult) -> str:
     return "\n".join(lines)
 
 
+def _clause(data: dict | None) -> ClausePlace | None:
+    if not data:
+        return None
+    return ClausePlace(**{k: data.get(k) for k in ("text", "found", "name", "lat", "lng")})
+
+
+def _zone_params(data: dict) -> ZoneParams:
+    return ZoneParams(
+        relation=data.get("relation"),
+        distance_m=data.get("distance_m"),
+        minutes=data.get("minutes"),
+        profile=data.get("profile"),
+        coming_from=data.get("from"),
+        heading_to=data.get("towards"),
+    )
+
+
 def _candidate(c: dict, settings: Settings) -> Candidate:
     return Candidate(
         name=c["name"],
+        ref_id=c.get("ref_id") or None,
         class_label=c.get("class_label"),
         confidence=c["confidence"],
         lat=c["lat"],
@@ -259,6 +348,10 @@ def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> N
                     for a in i.get("area_candidates", [])
                 ],
                 found_in_area=i.get("found_in_area", True),
+                travel=Travel(**i["travel"]) if i.get("travel") else None,
+                coming_from=_clause(i.get("coming_from")),
+                heading_to=_clause(i.get("heading_to")),
+                zone_params=_zone_params(i.get("zone_params") or {}),
             ),
             candidates=[_candidate(c, settings) for c in data.get("candidates", [])],
             question=Question(
@@ -282,10 +375,12 @@ def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> N
         annotations=READ_ONLY,
         description=(
             "Use this once a landmark is chosen (from find_landmark): give its lat and lng "
-            "and the relation the person used (behind, opposite, after…) or a distance they "
-            "stated. Returns the zone's radius, Fokontany, how many buildings it holds, up to "
-            "20 codes and `pick_url`. Words stop at the zone: send the person the pick link "
-            "(or ask them to share their location) so they choose their own building."
+            "and find_landmark's `zone_params` (relation, distance, travel time, where the "
+            "person comes from or heads to). « Après X en venant de Y » gives the stretch of "
+            "road past X; « à 5 minutes à pied de X » the places that far. Returns the zone, "
+            "its Fokontany, how many buildings it holds, up to 20 codes and `pick_url`. Words "
+            "stop at the zone: send the person the pick link (or ask them to share their "
+            "location) so they choose their own building."
         ),
     )
     async def zone_around(
@@ -299,12 +394,28 @@ def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> N
             int | None, Field(description="A distance the person stated.")
         ] = None,
         radius_m: Annotated[int | None, Field(description="Override the radius, max 500.")] = None,
+        minutes: Annotated[
+            int | None, Field(description="A travel time the person stated, 1 to 30.")
+        ] = None,
+        profile: Annotated[
+            Literal["foot", "car"] | None, Field(description="How that time is travelled.")
+        ] = None,
+        coming_from: Annotated[
+            str | None,
+            Field(description="Where the person comes from: lat,lng, a code or a ref_id."),
+        ] = None,
+        heading_to: Annotated[
+            str | None, Field(description="Where they head after the landmark, same forms.")
+        ] = None,
     ) -> Annotated[CallToolResult, ZoneResult]:
         try:
             point = validation.point(lat, lng)
             rel = validation.choice(relation, RELATIONS, "relation")
             dist = validation.optional_int(distance_m, 1, config.DISTANCE_MAX_M, "distance_m")
             radius = validation.optional_int(radius_m, 1, config.RADIUS_MAX_M, "radius_m")
+            mins = validation.optional_int(minutes, 1, config.MINUTES_MAX, "minutes")
+            origin = validation.place(coming_from, "coming_from", required=False)
+            target = validation.place(heading_to, "heading_to", required=False)
         except validation.InvalidInput as exc:
             raise ToolError(str(exc)) from None
         async with api_for(ctx, settings) as api:
@@ -316,13 +427,23 @@ def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> N
                     "relation": rel,
                     "distance_m": dist,
                     "radius_m": radius,
+                    "minutes": mins,
+                    "profile": profile,
+                    "from": origin,
+                    "towards": target,
                 },
             )
         out = ZoneResult(
+            kind=data.get("kind") or "circle",
             lat=point[0],
             lng=point[1],
             radius_m=data["radius_m"],
             relation=data.get("relation"),
+            minutes=data.get("minutes"),
+            profile=data.get("profile"),
+            length_m=data.get("length_m"),
+            shape=data.get("shape"),
+            hint=data.get("hint"),
             admin=admin(data.get("admin")),
             buildings_in_zone=data["buildings_in_zone"],
             codes=[code_row(c, settings) for c in data.get("codes", [])],
@@ -331,10 +452,23 @@ def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> N
             pick_url=data["pick_url"],
             attribution=attribution(data.get("attribution")),
         )
+        if out.kind == "stretch":
+            where = f"along {out.length_m} m of road"
+        elif out.kind == "ring":
+            how = "on foot" if out.profile == "foot" else "by car"
+            where = f"about {out.minutes} min {how} away"
+        else:
+            where = f"within {out.radius_m} m"
         text = (
-            f"{out.buildings_in_zone} buildings within {out.radius_m} m "
-            f"({chain_text(out.admin)}). Ask the person to pick theirs: {out.pick_url}"
+            f"{out.buildings_in_zone} buildings {where} ({chain_text(out.admin)}). "
+            f"Ask the person to pick theirs: {out.pick_url}"
         )
+        if out.hint == "add_origin":
+            text += "\n« Après » or « avant » needs a direction: ask where the person comes from."
+        elif out.hint == "routing_unavailable":
+            text += "\nRouting is unavailable: this is a plain circle around the landmark."
+        elif out.hint == "no_place_at_that_time":
+            text += "\nNo place found at that travel time: check the time with the person."
         if out.verified_codes:
             text += f"\nVerified codes in the zone: {', '.join(out.verified_codes)}."
         return result(out, text)

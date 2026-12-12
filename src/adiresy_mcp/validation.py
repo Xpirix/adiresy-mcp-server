@@ -116,3 +116,26 @@ def text(value: str | None, maximum: int, name: str, *, required: bool = False) 
     if len(clean) > maximum:
         raise InvalidInput(f"{name} is limited to {maximum} characters.")
     return clean
+
+
+def place(value: str | None, name: str, *, required: bool = True) -> str | None:
+    """A route end: a code (or an adiresy.mg link to one), a ref_id from
+    find_landmark or search (osm:N123, landmark:…, listing:…), or lat,lng."""
+    raw = (value or "").strip()
+    if not raw:
+        if required:
+            raise InvalidInput(f"{name} is required: a code, a ref_id or lat,lng.")
+        return None
+    if len(raw) > config.PLACE_MAX_CHARS:
+        raise InvalidInput(f"{name} is too long.")
+    if CODE_IN_URL_RE.search(raw) or CODE_RE.match(raw.upper()):
+        return code(raw)
+    return raw
+
+
+def places(values: list[str] | None, name: str, maximum: int) -> list[str]:
+    if not values:
+        raise InvalidInput(f"{name} needs at least one place.")
+    if len(values) > maximum:
+        raise InvalidInput(f"{name}: {maximum} places at most.")
+    return [place(v, f"{name}[{i}]") for i, v in enumerate(values)]

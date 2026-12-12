@@ -24,9 +24,14 @@ import type {
   Code,
   CodeResult,
   LandmarkResult,
+  MeetingResult,
+  Notes,
   Picked,
+  Place,
   PointResult,
+  RouteResult,
   Shapes,
+  TripResult,
   ZoneResult,
 } from './types'
 
@@ -396,26 +401,183 @@ function viewPoint(r: PointResult, at: L.LatLng | null) {
   void outlineFor(r.admin.fokontany?.pcode)
 }
 
+const ZONE_HINTS: Record<string, string> = {
+  add_origin: 'Dites d’où vient la personne pour suivre la route après le repère.',
+  routing_unavailable: 'Itinéraire indisponible : zone en cercle autour du repère.',
+  no_place_at_that_time: 'Aucun lieu à ce temps de trajet.',
+}
+
+function travel(profile: string | null | undefined): string {
+  return profile === 'car' ? 'en voiture' : 'à pied'
+}
+
+// The zone as drawn: a circle, the stretch of road a direction names, or the
+// band a travel time names. Returns the bounds to show and the count wording.
+function drawZone(r: ZoneResult, center: L.LatLng): { bounds: L.LatLngBounds; where: string } {
+  const color = css('--brand')
+  if (r.shape && r.kind === 'stretch') {
+    const line = L.geoJSON(r.shape as GeoJSON.GeoJsonObject, {
+      interactive: false,
+      style: { color, weight: 8, opacity: 0.4, lineCap: 'round' },
+    }).addTo(shapes)
+    L.circleMarker(center, { radius: 6, color: css('--foreground'), weight: 2, fillOpacity: 0.9, interactive: false }).addTo(marks)
+    return { bounds: line.getBounds().extend(center), where: `le long de ${r.length_m} m de route` }
+  }
+  if (r.shape && r.kind === 'ring') {
+    const ring = L.geoJSON(r.shape as GeoJSON.GeoJsonObject, {
+      interactive: false,
+      style: { color, weight: 1, fillColor: color, fillOpacity: 0.14 },
+    }).addTo(shapes)
+    L.circleMarker(center, { radius: 6, color: css('--foreground'), weight: 2, fillOpacity: 0.9, interactive: false }).addTo(marks)
+    return { bounds: ring.getBounds().extend(center), where: `à environ ${r.minutes} min ${travel(r.profile)}` }
+  }
+  const circle = L.circle(center, { radius: r.radius_m, color, weight: 1.5, fillOpacity: 0.06, interactive: false }).addTo(shapes)
+  return { bounds: circle.getBounds(), where: `à moins de ${r.radius_m} m` }
+}
+
 function viewZone(r: ZoneResult) {
   reset()
   const center = L.latLng(r.lat, r.lng)
-  const circle = L.circle(center, {
-    radius: r.radius_m,
-    color: css('--brand'),
-    weight: 1.5,
-    fillOpacity: 0.06,
-    interactive: false,
-  }).addTo(shapes)
-  show(circle.getBounds(), 19)
+  const { bounds, where } = drawZone(r, center)
+  show(bounds, 19)
   const count = r.truncated
-    ? `${r.buildings_in_zone} bâtiments à moins de ${r.radius_m} m, les ${r.codes.length} plus proches listés.`
-    : `${r.buildings_in_zone} bâtiments à moins de ${r.radius_m} m.`
+    ? `${r.buildings_in_zone} bâtiments ${where}, les ${r.codes.length} plus proches listés.`
+    : `${r.buildings_in_zone} bâtiments ${where}.`
   pickingPanel('Votre bâtiment', [place(r.admin), count].filter(Boolean).join(' · '), {
     codes: r.codes,
     pickUrl: r.pick_url,
     center,
   })
+  const hint = r.hint ? ZONE_HINTS[r.hint] : undefined
+  if (hint) panel.insertBefore(h('p', { class: 'note-inline' }, hint), panel.children[2] ?? null)
   void outlineFor(r.admin.fokontany?.pcode)
+}
+
+// ── Routes (route, plan_trip, suggest_meeting_point) ─────────────────────────
+
+function letterIcon(letter: string): L.DivIcon {
+  return L.divIcon({ className: 'num num-end', html: `<span>${letter}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] })
+}
+
+function drawLine(line: GeoJSON.LineString | null | undefined): L.LatLngBounds | null {
+  if (!line) return null
+  return L.geoJSON(line, {
+    interactive: false,
+    style: { color: css('--brand'), weight: 5, opacity: 0.85, lineCap: 'round', lineJoin: 'round' },
+  })
+    .addTo(shapes)
+    .getBounds()
+}
+
+function notesNode(notes: Notes): HTMLElement {
+  return h('p', { class: 'fine' }, notes.fr.join(' '))
+}
+
+function placeName(p: Place): Child {
+  return p.code ? codeNode(p.code) : p.label
+}
+
+function rowsOf<T>(label: string, items: T[], content: (item: T, i: number) => Child[], at: (item: T) => L.LatLng, onSelect?: (item: T, i: number) => void): HTMLElement {
+  const list = h('ol', { class: 'rows', 'aria-label': label })
+  items.forEach((item, i) => {
+    const row = h('button', { type: 'button', class: 'row', 'aria-pressed': 'false' }, ...content(item, i))
+    row.addEventListener('click', () => {
+      for (const b of list.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === row))
+      show(at(item), 17)
+      onSelect?.(item, i)
+    })
+    list.append(h('li', {}, row))
+  })
+  return list
+}
+
+function viewRoute(r: RouteResult) {
+  reset()
+  const a = L.latLng(r.origin.lat, r.origin.lng)
+  const b = L.latLng(r.destination.lat, r.destination.lng)
+  L.marker(a, { icon: letterIcon('A'), title: r.origin.label, keyboard: false }).addTo(marks)
+  L.marker(b, { icon: letterIcon('B'), title: r.destination.label, keyboard: false }).addTo(marks)
+  show((drawLine(r.line) ?? L.latLngBounds(a, b)).extend(a).extend(b), 17)
+  const steps = rowsOf('Étapes', r.steps, (s, i) => [
+    h('span', { class: 'num-chip', 'aria-hidden': 'true' }, String(i + 1)),
+    h('span', { class: 'row-text' }, h('span', {}, s.instruction_fr)),
+  ], (s) => L.latLng(s.lat, s.lng))
+  fill(panel,
+    h('h1', {}, 'Itinéraire'),
+    h('p', { class: 'muted' }, r.summary_fr),
+    steps,
+    notesNode(r.notes),
+    r.destination.url ? h('div', { class: 'actions' }, linkButton('Voir l’arrivée sur adiresy.mg', r.destination.url)) : null,
+  )
+}
+
+function minutesText(seconds: number): string {
+  const m = Math.max(1, Math.ceil(seconds / 60))
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`
+}
+
+function viewTrip(r: TripResult) {
+  reset()
+  const start = L.latLng(r.start.lat, r.start.lng)
+  L.marker(start, { icon: letterIcon('D'), title: 'Départ', keyboard: false }).addTo(marks)
+  const visits = r.stops.filter((s) => s.stop !== null)
+  visits.forEach((s, i) => {
+    L.marker([s.place.lat, s.place.lng], { icon: candidateIcon(i + 1), title: s.place.label, keyboard: false }).addTo(marks)
+  })
+  const bounds = drawLine(r.line) ?? L.latLngBounds([start])
+  for (const s of visits) bounds.extend([s.place.lat, s.place.lng])
+  show(bounds.extend(start), 16)
+  const rows = rowsOf('Arrêts dans l’ordre', visits, (s, i) => [
+    h('span', { class: 'num-chip', 'aria-hidden': 'true' }, String(i + 1)),
+    h('span', { class: 'row-text' }, h('span', { class: 'name' }, placeName(s.place)), s.commune ? h('span', { class: 'muted' }, s.commune.name) : null),
+    h('span', { class: 'muted tabular' }, minutesText(s.arrive_after_s)),
+  ], (s) => L.latLng(s.place.lat, s.place.lng))
+  fill(panel,
+    h('h1', {}, 'Tournée'),
+    h('p', { class: 'muted' }, r.summary_fr),
+    rows,
+    r.unreachable_stops.length ? h('p', { class: 'note-inline' }, `Hors du réseau routier : arrêts ${r.unreachable_stops.map((n) => n + 1).join(', ')}.`) : null,
+    notesNode(r.notes),
+  )
+}
+
+function viewMeeting(r: MeetingResult) {
+  reset()
+  const a = L.latLng(r.a.lat, r.a.lng)
+  const b = L.latLng(r.b.lat, r.b.lng)
+  L.marker(a, { icon: letterIcon('A'), title: r.a.label, keyboard: false }).addTo(marks)
+  L.marker(b, { icon: letterIcon('B'), title: r.b.label, keyboard: false }).addTo(marks)
+  const bounds = L.latLngBounds(a, b)
+  r.candidates.forEach((c, i) => {
+    L.marker([c.lat, c.lng], { icon: candidateIcon(i + 1), title: c.name, keyboard: false }).addTo(marks)
+    bounds.extend([c.lat, c.lng])
+  })
+  show(bounds, 16)
+  if (!r.candidates.length) {
+    fill(panel, h('h1', {}, 'Rendez-vous'), h('p', {}, 'Aucun lieu public connu entre les deux.'), notesNode(r.notes))
+    return
+  }
+  const box = h('div', { id: 'selected' })
+  const rows = rowsOf('Lieux de rendez-vous', r.candidates, (c, i) => [
+    h('span', { class: 'num-chip', 'aria-hidden': 'true' }, String(i + 1)),
+    h('span', { class: 'row-text' },
+      h('span', { class: 'name' }, c.name),
+      h('span', { class: 'muted' }, [c.class_label, c.fokontany && `Fokontany ${c.fokontany.name}`].filter(Boolean).join(' · ')),
+      h('span', { class: 'muted tabular' }, `A : ${c.minutes_from_a} min · B : ${c.minutes_from_b} min`),
+    ),
+  ], (c) => L.latLng(c.lat, c.lng), (c) => {
+    const propose = h('button', { type: 'button', class: 'btn btn-primary' }, 'Proposer ce lieu')
+    propose.addEventListener('click', () => {
+      const where = c.fokontany ? ` (Fokontany ${c.fokontany.name})` : ''
+      const code = c.code ? `, code ${c.code.code} (${c.code.url})` : ''
+      void app
+        .sendMessage({ role: 'user', content: [{ type: 'text', text: `Rendez-vous : ${c.name}${where}${code}.` }] })
+        .then(() => markChosen(propose))
+        .catch(() => say(`Dites dans la conversation : rendez-vous à ${c.name}.`))
+    })
+    fill(box, h('div', { class: 'actions' }, propose, c.code ? linkButton('Voir sur adiresy.mg', c.code.url) : null))
+  })
+  fill(panel, h('h1', {}, 'Rendez-vous'), h('p', { class: 'muted' }, 'Le temps le plus long des deux compte.'), rows, box, notesNode(r.notes))
 }
 
 function candidateIcon(n: number): L.DivIcon {
@@ -485,6 +647,9 @@ function toolName(): string {
 
 function render(data: Record<string, unknown>) {
   const name = toolName()
+  if (name === 'route' || 'steps' in data) return viewRoute(data as unknown as RouteResult)
+  if (name === 'plan_trip' || 'order' in data) return viewTrip(data as unknown as TripResult)
+  if (name === 'suggest_meeting_point' || 'distance_apart_m' in data) return viewMeeting(data as unknown as MeetingResult)
   if (name === 'find_landmark' || 'candidates' in data) return viewLandmarks(data as unknown as LandmarkResult)
   if (name === 'zone_around' || 'radius_m' in data) return viewZone(data as unknown as ZoneResult)
   if (name === 'locate_point' || 'in_madagascar' in data) {

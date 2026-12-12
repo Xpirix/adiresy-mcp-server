@@ -57,9 +57,15 @@ export interface LandmarkResult {
 }
 
 export interface ZoneResult {
+  kind?: 'circle' | 'stretch' | 'ring'
   lat: number
   lng: number
   radius_m: number
+  minutes?: number | null
+  profile?: string | null
+  length_m?: number | null
+  shape?: GeoJSON.Geometry | null
+  hint?: string | null
   admin: Admin
   buildings_in_zone: number
   codes: Code[]
@@ -82,4 +88,70 @@ export interface Shapes {
   footprint?: GeoJSON.Polygon | null
   outline?: GeoJSON.Geometry | null
   admin?: Admin | null
+}
+
+export interface Place {
+  kind: string
+  label: string
+  lat: number
+  lng: number
+  code?: string | null
+  url?: string | null
+}
+
+export interface Notes {
+  fr: string[]
+  mg: string[]
+}
+
+export interface Step {
+  instruction_fr: string
+  distance_m: number
+  lat: number
+  lng: number
+}
+
+export interface RouteResult {
+  origin: Place
+  destination: Place
+  summary_fr: string
+  line: GeoJSON.LineString
+  steps: Step[]
+  notes: Notes
+}
+
+export interface TripStop {
+  stop: number | null
+  place: Place
+  arrive_after_s: number
+  commune?: Unit | null
+}
+
+export interface TripResult {
+  start: Place
+  order: number[]
+  stops: TripStop[]
+  summary_fr: string
+  line?: GeoJSON.LineString | null
+  unreachable_stops: number[]
+  notes: Notes
+}
+
+export interface MeetingCandidate {
+  name: string
+  class_label?: string | null
+  lat: number
+  lng: number
+  minutes_from_a: number
+  minutes_from_b: number
+  fokontany?: Unit | null
+  code?: Code | null
+}
+
+export interface MeetingResult {
+  a: Place
+  b: Place
+  candidates: MeetingCandidate[]
+  hint?: string | null
+  notes: Notes
 }

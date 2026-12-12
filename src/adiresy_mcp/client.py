@@ -72,6 +72,8 @@ def _error_for(response: httpx.Response, settings: Settings) -> ToolError:
                 "which one they mean, or pass its pcode as area."
             )
         return ToolError(message or "The API rejected these arguments.")
+    if status == 503 and message:
+        return ToolError(message)
     return ToolError("The Adiresy API is unavailable right now. Try again in a moment.")
 
 

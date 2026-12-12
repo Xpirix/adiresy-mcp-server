@@ -189,6 +189,10 @@ READ_TOOLS = {
     "search",
     "describe_area",
     "read_resource",
+    "route",
+    "plan_trip",
+    "travel_times",
+    "suggest_meeting_point",
 }
 
 
@@ -468,6 +472,293 @@ def test_zone_around_gives_the_pick_link(client, api):
     assert out["radius_m"] == 70 and out["truncated"] is True
     assert "34 buildings within 70 m" in res["content"][0]["text"]
     assert "pick theirs: https://adiresy.mg/pick?near=" in res["content"][0]["text"]
+
+
+def test_zone_around_follows_a_direction(client, api):
+    api.on(
+        "/landmarks/zone/",
+        {
+            "kind": "stretch",
+            "center": {"lat": -18.91, "lng": 47.52},
+            "radius_m": 240,
+            "relation": "after",
+            "profile": "car",
+            "minutes": None,
+            "length_m": 400,
+            "shape": {"type": "LineString", "coordinates": [[47.52, -18.91], [47.52, -18.90]]},
+            "admin": ADMIN,
+            "buildings_in_zone": 35,
+            "truncated": True,
+            "codes": CANDIDATE["codes"],
+            "verified_codes": [],
+            "pick_url": "https://adiresy.mg/pick?near=-18.910000,47.520000&r=240",
+            "attribution": [OSM],
+        },
+    )
+    res = call(
+        client,
+        "zone_around",
+        {
+            "lat": -18.91,
+            "lng": 47.52,
+            "relation": "after",
+            "profile": "car",
+            "coming_from": "-18.913,47.521",
+        },
+    )
+    assert api.params() == {
+        "lat": "-18.91",
+        "lng": "47.52",
+        "relation": "after",
+        "profile": "car",
+        "from": "-18.913,47.521",
+    }
+    out = res["structuredContent"]
+    assert out["kind"] == "stretch" and out["length_m"] == 400
+    assert "35 buildings along 400 m of road" in res["content"][0]["text"]
+    assert "minutes" in error_text(
+        call(client, "zone_around", {"lat": -18.9, "lng": 47.5, "minutes": 90})
+    )
+
+
+def test_find_landmark_hands_over_zone_params(client, api):
+    interpreted = {
+        **RESOLVE["interpreted"],
+        "relation": "after",
+        "travel": {"minutes": 10, "profile": "foot", "profile_assumed": True},
+        "coming_from": {
+            "text": "analakely",
+            "found": True,
+            "name": "Analakely",
+            "lat": -18.908,
+            "lng": 47.526,
+            "ref_id": "osm:N5",
+        },
+        "heading_to": None,
+        "zone_params": {
+            "relation": "after",
+            "minutes": 10,
+            "profile": "foot",
+            "from": "-18.908,47.526",
+        },
+    }
+    api.on(
+        "/landmarks/resolve/",
+        {**RESOLVE, "interpreted": interpreted, "candidates": [{**CANDIDATE, "ref_id": "osm:N1"}]},
+    )
+    res = call(client, "find_landmark", {"query": "à 10 min après le lycée en venant d'Analakely"})
+    out = res["structuredContent"]
+    assert out["interpreted"]["zone_params"] == {
+        "relation": "after",
+        "distance_m": None,
+        "minutes": 10,
+        "profile": "foot",
+        "coming_from": "-18.908,47.526",
+        "heading_to": None,
+    }
+    assert out["candidates"][0]["ref_id"] == "osm:N1"
+    text = res["content"][0]["text"]
+    assert "Travel time stated: 10 min on foot (assumed)." in text
+    assert "Coming from: Analakely" in text and '"coming_from": "-18.908,47.526"' in text
+
+
+NOTES = {"fr": ["Pas de profil moto : …", "Estimations."], "mg": ["…"]}
+POINT_A = {"kind": "point", "label": "-18.91000,47.52000", "lat": -18.91, "lng": 47.52}
+CODE_B = {
+    "kind": "code",
+    "label": "101-ARR6-50418",
+    "lat": -18.92,
+    "lng": 47.53,
+    "code": "101-ARR6-50418",
+    "url": "https://adiresy.mg/101-ARR6-50418",
+}
+
+
+def test_route_in_local_wording(client, api):
+    api.on(
+        "/routes/route/",
+        {
+            "from": POINT_A,
+            "to": CODE_B,
+            "profile": "car",
+            "distance_m": 2300,
+            "duration_s": 282,
+            "summary_fr": "5 min en voiture, 2,3 km",
+            "line": {"type": "LineString", "coordinates": [[47.52, -18.91], [47.53, -18.92]]},
+            "steps": [
+                {
+                    "instruction_fr": "Près de la Poste, tournez à droite (200 m)",
+                    "instruction_mg": "…",
+                    "maneuver": "turn",
+                    "modifier": "right",
+                    "distance_m": 200,
+                    "duration_s": 30,
+                    "location": {"lat": -18.91, "lng": 47.52},
+                    "road": {"class": "local", "label": "Petite rue"},
+                    "landmark": {
+                        "name": "Poste",
+                        "class_label": "Bureau de poste",
+                        "distance_m": 20,
+                        "ref_id": "osm:N9",
+                    },
+                }
+            ],
+            "notes": NOTES,
+            "attribution": OSM,
+        },
+    )
+    res = call(
+        client,
+        "route",
+        {"origin": "-18.91,47.52", "destination": "https://adiresy.mg/101-arr6-50418"},
+    )
+    assert api.params() == {"from": "-18.91,47.52", "to": "101-ARR6-50418", "profile": "car"}
+    out = res["structuredContent"]
+    assert (
+        out["steps"][0]["road"] == "Petite rue" and out["steps"][0]["landmark"]["name"] == "Poste"
+    )
+    text = res["content"][0]["text"]
+    assert text.startswith("5 min en voiture, 2,3 km from -18.91000,47.52000 to 101-ARR6-50418.")
+    assert "1. Près de la Poste" in text and "Pas de profil moto" in text
+
+
+def test_routing_down_is_said(client, api):
+    api.on(
+        "/routes/route/",
+        status=503,
+        body={
+            "status": "error",
+            "code": "ROUTING_UNAVAILABLE",
+            "message": "Le calcul d'itinéraire est indisponible pour le moment.",
+        },
+    )
+    res = call(client, "route", {"origin": "-18.91,47.52", "destination": "-18.92,47.53"})
+    assert "itinéraire est indisponible" in error_text(res)
+
+
+def test_plan_trip_posts_the_stops(client, api):
+    api.on(
+        "/routes/trip/",
+        {
+            "start": POINT_A,
+            "order": [1, 0],
+            "stops": [
+                {
+                    "stop": 1,
+                    "point": CODE_B,
+                    "leg_duration_s": 120,
+                    "leg_distance_m": 900,
+                    "arrive_after_s": 120,
+                    "commune": ADMIN["commune"],
+                },
+                {
+                    "stop": 0,
+                    "point": POINT_A,
+                    "leg_duration_s": 60,
+                    "leg_distance_m": 400,
+                    "arrive_after_s": 180,
+                    "commune": ADMIN["commune"],
+                },
+            ],
+            "return_to_start": False,
+            "duration_s": 180,
+            "distance_m": 1300,
+            "summary_fr": "2 arrêts, 3 min en voiture",
+            "line": None,
+            "unreachable_stops": [],
+            "notes": NOTES,
+            "attribution": OSM,
+        },
+    )
+    res = call(
+        client,
+        "plan_trip",
+        {
+            "start": "-18.91,47.52",
+            "stops": ["-18.90,47.52", "101-ARR6-50418"],
+            "group_by_commune": True,
+        },
+    )
+    sent = json.loads(api.requests[-1].content)
+    assert sent == {
+        "start": "-18.91,47.52",
+        "stops": ["-18.90,47.52", "101-ARR6-50418"],
+        "profile": "car",
+        "return_to_start": False,
+        "group_by_commune": True,
+    }
+    assert res["structuredContent"]["order"] == [1, 0]
+    assert "1. Stop 1: 101-ARR6-50418, 6e Arrondissement, after 2 min" in res["content"][0]["text"]
+    too_many = call(client, "plan_trip", {"start": "-18.91,47.52", "stops": ["-18.9,47.5"] * 26})
+    assert "25 places at most" in error_text(too_many)
+
+
+def test_travel_times_caps_pairs(client, api):
+    api.on(
+        "/routes/table/",
+        {
+            "sources": [POINT_A],
+            "destinations": [CODE_B],
+            "durations_s": [[282]],
+            "distances_m": [[2300]],
+            "profile": "car",
+            "notes": NOTES,
+        },
+    )
+    res = call(
+        client, "travel_times", {"sources": ["-18.91,47.52"], "destinations": ["101-ARR6-50418"]}
+    )
+    assert "-18.91000,47.52000 → 101-ARR6-50418: 5 min" in res["content"][0]["text"]
+    over = call(
+        client,
+        "travel_times",
+        {"sources": ["-18.9,47.5"] * 11, "destinations": ["-18.9,47.5"] * 10},
+    )
+    assert "100 pairs at most" in error_text(over)
+
+
+def test_suggest_meeting_point(client, api):
+    api.on(
+        "/routes/meeting-point/",
+        {
+            "a": POINT_A,
+            "b": CODE_B,
+            "profile_a": "car",
+            "profile_b": "foot",
+            "distance_apart_m": 3400,
+            "candidates": [
+                {
+                    "name": "Tsena Analakely",
+                    "class_label": "Marché",
+                    "lat": -18.905,
+                    "lng": 47.525,
+                    "ref_id": "osm:N3",
+                    "minutes_from_a": 6,
+                    "minutes_from_b": 18,
+                    "fokontany": ADMIN["fokontany"],
+                    "code": CANDIDATE["codes"][0],
+                }
+            ],
+            "notes": NOTES,
+            "attribution": OSM,
+        },
+    )
+    res = call(
+        client,
+        "suggest_meeting_point",
+        {"a": "-18.91,47.52", "b": "101-ARR6-50418", "profile_b": "foot"},
+    )
+    assert api.params() == {
+        "a": "-18.91,47.52",
+        "b": "101-ARR6-50418",
+        "profile": "car",
+        "profile_b": "foot",
+    }
+    text = res["content"][0]["text"]
+    assert text.startswith(
+        "1. Tsena Analakely (Marché, Fokontany Andohalo): 6 min for a, 18 min for b"
+    )
+    assert "Code 101-ARR6-50418 https://adiresy.mg/101-ARR6-50418" in text
 
 
 def test_locate_point(client, api):
@@ -820,7 +1111,15 @@ def test_resource_without_a_server_key_points_to_the_tool(client, api):
 
 # ── The map widget (MCP Apps) ────────────────────────────────────────────────
 
-MAP_TOOLS = {"resolve_code", "locate_point", "find_landmark", "zone_around"}
+MAP_TOOLS = {
+    "resolve_code",
+    "locate_point",
+    "find_landmark",
+    "zone_around",
+    "route",
+    "plan_trip",
+    "suggest_meeting_point",
+}
 
 
 @pytest.fixture
