@@ -6,91 +6,136 @@ places in Madagascar the way people describe them, and turn them into
 
 Most buildings in Madagascar have no street address. People say « Ambohimanarina,
 près de l'église FJKM » or « à 5 minutes à pied du marché ». Adiresy gives every
-building a short code such as `101-ARR6-50418` (District, Commune, building
-serial). This server is the bridge between the two. An assistant can:
+building a short code such as `101-5EAR-01135` (District, Commune, building
+serial). With this server, an assistant can read a code and say where it is,
+go from someone's words to a landmark and the zone around it, let the person
+tap their own building on a map, and plan routes and delivery rounds with
+directions given by landmark and kind of road.
 
-- read a code and say where it is: Region, District, Commune and Fokontany, with
-  a sentence a person can follow (« Fokontany Anjanahary IIn, 180 m à l'est de
-  l'arrêt Anjanahary Gerichard »);
-- go from someone's words to a landmark, ask which one when several fit, and
-  draw the zone around it;
-- let the person tap their own building on a map, instead of guessing it;
-- plan routes, delivery rounds and meeting points, with directions given by
-  landmark and kind of road rather than street name.
+## Connect
 
-The server calls the Adiresy API and holds no data of its own, so you need an
-Adiresy API key.
+The server runs at:
 
-## What people ask
+```text
+https://adiresy.mg/mcp
+```
 
-Each prompt below shows what the assistant gets back from the tools, from real
-data. People ask in French, Malagasy or English, and the assistant answers in
-the same language.
+It needs an Adiresy API key: create one at
+[adiresy.mg/dashboard/keys/new](https://adiresy.mg/dashboard/keys/new) (sign in
+with Google or GitHub). Send it in the `X-Adiresy-Key` header, or as
+`Authorization: Bearer <key>`. Each person uses their own key.
 
-### A seller with a customer's code
+### Claude desktop
 
-> Une cliente m'envoie 101-5EAR-01135. C'est où, et je mets combien de temps
-> depuis le marché d'Analakely en voiture ?
+Settings > Developer > Edit Config, then add under `mcpServers` (needs
+[Node.js](https://nodejs.org), for `mcp-remote`):
 
-`resolve_code`, `find_landmark` and `route`. The building is in Fokontany
-Anjanahary IIn, 5e Arrondissement, Antananarivo: « 180 m à l'est de l'arrêt
-Anjanahary Gerichard, à 190 m à l'est de la N 3 ». From the Analakely market it is
-about 5 minutes by car (3 km), with steps such as « Près d'EPP Soarano, tournez à
-droite sur la route de quartier ». The assistant adds that car times stand in
-for a motorbike and are estimates.
+```json
+"adiresy": {
+  "command": "npx",
+  "args": [
+    "-y", "mcp-remote", "https://adiresy.mg/mcp",
+    "--header", "X-Adiresy-Key:${ADIRESY_KEY}"
+  ],
+  "env": { "ADIRESY_KEY": "your key" }
+}
+```
 
-### A survey team in the field
+Restart Claude desktop.
 
-> I'm at -18.9137, 47.5361. Which Commune and Fokontany do I put on the form?
+### Claude Code
 
-`locate_point`. Fokontany Antsahabe Ankorahotra Ankazoto (MG11101002003),
-Commune 2e Arrondissement, District Antananarivo-Renivohitra, Region
-Analamanga, with the boundary version, the code of the building at that point
-(101-2EAR-28106) and a landmark to check it by: EPP Ampasanisadoda, 60 m to the
-south-east.
+```bash
+claude mcp add --transport http adiresy https://adiresy.mg/mcp --header "X-Adiresy-Key: your key"
+```
 
-### Someone who describes where they live
+### VS Code
 
-> J'habite près de la Poste Antaninarenina.
+In `.vscode/mcp.json` (VS Code asks for the key once and keeps it):
 
-`find_landmark`, then `zone_around`. The assistant finds the post office in
-1er Arrondissement, shows the zone around it on the map, and sends the person a
-link to tap their own building. It never picks a house from words. When several
-places fit, it asks which one.
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "adiresy-key", "description": "Adiresy API key", "password": true }
+  ],
+  "servers": {
+    "adiresy": {
+      "type": "http",
+      "url": "https://adiresy.mg/mcp",
+      "headers": { "X-Adiresy-Key": "${input:adiresy-key}" }
+    }
+  }
+}
+```
 
-### Directions for someone's mother, in Malagasy
+### Cursor
 
-> Explique en malgache à ma mère comment aller au 101-5EAR-01135 depuis
-> Analakely.
+In `~/.cursor/mcp.json`:
 
-`describe_address` with `lang=mg` and `route`. Every step comes in Malagasy too:
-« Eo akaikin'ny EPP Soarano, mivilia ankavanana amin'ny lalana an-tanàna ». The
-Malagasy wording is still being checked, and the assistant says so.
+```json
+{
+  "mcpServers": {
+    "adiresy": {
+      "url": "https://adiresy.mg/mcp",
+      "headers": { "X-Adiresy-Key": "your key" }
+    }
+  }
+}
+```
 
-### A courier and a customer
+### Other assistants
 
-> Propose un point de rendez-vous connu entre Analakely et 101-5EAR-01135.
+Any MCP client that speaks Streamable HTTP and can send a header works. Custom
+connectors on claude.ai need OAuth, which this server does not offer yet: use
+Claude desktop or Claude Code there.
 
-`suggest_meeting_point`. Up to three public places between the two, each with
-the minutes from both sides, its Fokontany and a code to share: here Centre
-Médical de Tsiazotafo, 3 minutes from each.
+## Example prompts
 
-### A delivery round
+Ask in French, Malagasy or English; the assistant answers in the same language.
 
-> Voici mes livraisons de demain : 101-1ERA-24546, 101-5EAR-01135 et
-> 101-2EAR-28106. Regroupe-les par Commune et donne-moi un ordre de passage
-> depuis Analakely.
+### Codes and addresses
 
-`plan_trip` with `group_by_commune`. 1er, then 2e, then 5e Arrondissement:
-12 minutes by car for the round, with the time each stop is reached. It takes
-up to 25 stops.
+- « Une cliente m'envoie 101-5EAR-01135. C'est dans quel Fokontany ? »
+- « Écris l'adresse de 101-1ERA-24546 comme sur un formulaire de banque. »
+- « adiresy.mg/101-2EAR-28106 : c'est près de quoi ? »
+- « Mon code c'est 101-5EAR-0113, tu trouves ma maison ? »
+- "What's the code of the building at -18.9137, 47.5361?"
 
-### A code that is one digit short
+### Landmarks and where people live
 
-> Mon code c'est 101-5EAR-0113, vous trouvez ma maison ?
+- « J'habite derrière la Poste Antaninarenina. Quel est mon code ? »
+- « C'est en face de la pharmacie, à côté du terminus d'Ankorondrano. »
+- « J'habite à 5 minutes à pied après l'église FJKM en venant du marché. »
+- "A customer wrote 'Ambohimanarina, près de l'église FJKM'. Which Fokontany could that be?"
+- « Montre-moi les bâtiments autour de l'EPP Ampasanisadoda et envoie le lien pour choisir le mien. »
+- « Il y a une boulangerie près du stade de Mahamasina ? »
 
-`resolve_code` refuses it. The assistant asks the person to read the code again
-or to tap their building, and never completes it into a code that exists.
+### Areas
+
+- « Décris le Fokontany Anjanahary IIn : population, repères, types de routes. »
+- « Dans quelle Commune et quel District se trouve Ambohimangakely ? »
+- "I'm at -21.4527, 47.0857. What do I write on the survey form for Commune and Fokontany?"
+- « Quelles abréviations de Commune existent dans le District d'Antsirabe I ? »
+- « C'est quoi le format d'un code Adiresy ? »
+
+### Routes and deliveries
+
+- « Combien de temps en voiture entre le marché d'Analakely et 101-5EAR-01135 ? »
+- « Voici mes 12 livraisons de demain. Regroupe-les par Commune et donne-moi l'ordre depuis Ankorondrano. »
+- « Explique en malgache à ma mère comment aller au 101-5EAR-01135 à pied depuis Analakely. »
+- « Propose un point de rendez-vous connu entre moi à Ivandry et le livreur à 101-1ERA-24546. »
+- "My drivers are at Analakely, Ivandry and Ambohijatovo. Who gets to 101-2EAR-28106 first?"
+- « Le marché de Mahamasina, c'est à combien de minutes à pied de l'Hôtel de Ville ? »
+
+### Improving the map
+
+- « Ici tout le monde appelle cette pharmacie "Fanafody Mena". Tu peux l'ajouter ? »
+- « Le repère "Arrêt Besarety" est mal placé, il est de l'autre côté de la route. »
+
+The assistant asks when several places fit, sends a link for the person to tap
+their own building instead of guessing it, never completes a partial code, and
+says that travel times are estimates (there is no motorbike profile: car times
+stand in for it). Malagasy wording marked as a draft is still being checked.
 
 ## Tools
 
@@ -113,52 +158,42 @@ or to tap their building, and never completes it into a code that exists.
 Two more tools are only for the map: `pick_building` (the building the person
 tapped) and `map_tile` (basemap tiles for hosts whose sandbox blocks the site).
 
-The server's instructions tell the assistant to ask rather than guess, never to
-complete a partial code, and to say that travel times are estimates. There is
-no motorbike profile yet: car times stand in for it.
-
-### The map
-
 In hosts that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps),
 `resolve_code`, `find_landmark`, `zone_around` and the route tools show a map in
 the chat (`ui://adiresy/map`). Hosts without it get text and links.
 
-## Use it
+## Development
 
-Requires [uv](https://docs.astral.sh/uv/) and Python 3.12.
-
-### With Claude desktop (or any stdio client)
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.12; Node 22 for the map.
 
 ```bash
 git clone https://github.com/Xpirix/adiresy-mcp-server
 cd adiresy-mcp-server
 cp .env.example .env.local   # then put your key in it
-make widget                  # optional: the in-chat map (needs Node 22)
+make widget                  # builds the in-chat map
 ```
 
-Add to `claude_desktop_config.json`, under `mcpServers`:
+### Run it locally
+
+Over stdio, for Claude desktop: add this under `mcpServers` in
+`claude_desktop_config.json`, then restart the app. The script reads the key
+from `.env.local`, so the config file holds no secret.
 
 ```json
-"adiresy": {
+"adiresy-local": {
   "command": "/bin/sh",
   "args": ["/path/to/adiresy-mcp-server/scripts/claude-desktop-local.sh"]
 }
 ```
 
-The script reads the key from `.env.local`, so the config file holds no secret.
-Restart Claude desktop after editing it.
-
-### Over HTTP
+Over HTTP, at `http://127.0.0.1:8765/mcp`:
 
 ```bash
 ADIRESY_API_KEY=... uv run adiresy-mcp
 ```
 
-This serves Streamable HTTP at `http://127.0.0.1:8765/mcp`. Clients can also
-send their own key in the `X-Adiresy-Key` header, which is what a shared
-deployment does: each caller uses their own key.
-
-### Settings
+Without `API_INTERNAL_URL`, it calls an Adiresy API on `http://127.0.0.1:8000`.
+Point it at another one with:
 
 | Variable | Default | |
 | --- | --- | --- |
@@ -170,7 +205,7 @@ deployment does: each caller uses their own key.
 | `MCP_API_TIMEOUT_S` | `10` | API timeout |
 | `ADIRESY_MCP_WIDGET` | `src/adiresy_mcp/static/map.html` | The built map |
 
-## Develop
+### Tests
 
 ```bash
 make test       # contract and scenario tests, against a mocked API
@@ -178,8 +213,8 @@ make lint       # ruff, and the widget's typecheck
 make test-e2e   # against a running Adiresy API, with the key in .env.local
 ```
 
-`tests/scenarios/` holds real questions (a courier, a bank checking an address,
-a survey team) and the API answers recorded for them. The scenario tests replay
+`tests/scenarios/` holds questions from a courier, a bank, a survey team and
+residents, with the API answers recorded for them. The scenario tests replay
 them through the tools, so a change in what the server asks the API, or in what
 it tells the person, shows up as a failing test.
 
