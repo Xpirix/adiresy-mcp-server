@@ -18,7 +18,7 @@ DEFAULT_TIMEOUT_S = 10.0
 # Host headers the service answers to (DNS rebinding protection). nginx
 # forwards the public host; local runs use loopback.
 DEFAULT_ALLOWED_HOSTS = "adiresy.mg,www.adiresy.mg,localhost:*,127.0.0.1:*"
-# The map widget, built by mcp/widget (`npm run build`). Nix sets
+# The map widget, built by widget/ (`npm run build`). Nix sets
 # ADIRESY_MCP_WIDGET to its own build. Without the file the tools still
 # answer, with text and links only.
 DEFAULT_WIDGET_PATH = Path(__file__).parent / "static" / "map.html"

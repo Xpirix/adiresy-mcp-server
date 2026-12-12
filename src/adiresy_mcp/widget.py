@@ -7,7 +7,7 @@ map asks for what its tools leave out through two tools only it can call:
 `pick_building` (the person taps their building) and `map_shapes` (the
 Fokontany outline and a building's footprint).
 
-The HTML is built by mcp/widget. Basemap tiles come through the site's
+The HTML is built by widget/. Basemap tiles come through the site's
 /api/basemap proxy, which keeps the MapTiler key off the page; everything
 else arrives through tool calls, so the page needs no other domain. A host
 whose sandbox cannot load the site (Claude keeps the page off localhost, and

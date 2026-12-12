@@ -7,3 +7,5 @@ widget/node_modules/
 widget/dist/
 # Built by `npm run build` in widget/ (nix builds its own).
 src/adiresy_mcp/static/
+# Your API key. Never commit it.
+.env.local

@@ -2,13 +2,19 @@
 name = "adiresy-mcp"
 version = "0.2.0"
 description = "Adiresy MCP server: find places and building codes in Madagascar over the public API"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
-# nix/mcp.nix builds mcp 2.x (and mcp-types, httpx2) on top of nixpkgs.
 dependencies = [
     "mcp>=2.3,<3",
     "httpx>=0.27",
     "uvicorn>=0.30",
 ]
+
+[project.urls]
+Homepage = "https://adiresy.mg"
+Source = "https://github.com/Xpirix/adiresy-mcp-server"
 
 [project.scripts]
 adiresy-mcp = "adiresy_mcp.__main__:main"
@@ -25,6 +31,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/adiresy_mcp"]
+# The built map is gitignored; ship it when `make widget` has made it.
+artifacts = ["src/adiresy_mcp/static/map.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

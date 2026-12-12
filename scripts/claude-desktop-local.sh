@@ -1,6 +1,6 @@
 #!/bin/sh
 # The MCP server over stdio against the local stack, for Claude desktop's
-# claude_desktop_config.json. The key stays in mcp/.env.local (gitignored):
+# claude_desktop_config.json. The key stays in .env.local (gitignored):
 # this script reads it, so the config file holds no secret.
 set -eu
 cd "$(dirname "$0")/.."
