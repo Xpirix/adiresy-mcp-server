@@ -28,6 +28,10 @@ packages = ["src/adiresy_mcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "scenario(id): one question of tests/scenarios/questions.csv",
+    "e2e: against a running Adiresy API; skipped unless ADIRESY_E2E_KEY is set",
+]
 
 [tool.ruff]
 line-length = 100

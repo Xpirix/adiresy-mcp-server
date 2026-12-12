@@ -292,8 +292,8 @@ def test_stdio_uses_the_environment_key(service_key, expected):
         ("zone_around", {"lat": -18.9, "lng": 47.5, "relation": "inside"}, "relation"),
         ("zone_around", {"lat": -18.9, "lng": 47.5, "distance_m": 5000}, "distance_m"),
         ("locate_point", {"lat": 100, "lng": 47.5}, "-90..90"),
-        ("resolve_code", {"code": "Analakely"}, "101-ARR6-50418"),
-        ("describe_address", {"code": "101-ARR6-504"}, "101-ARR6-50418"),
+        ("resolve_code", {"code": "Analakely"}, "never complete it"),
+        ("describe_address", {"code": "101-ARR6-504"}, "never complete it"),
         ("describe_area", {"area": "Analakely"}, "pcode"),
         ("search", {"query": "x", "limit": 3}, "at least 2"),
         ("search", {"query": "pharmacie", "limit": 21}, "limit"),
@@ -787,9 +787,10 @@ def test_locate_point(client, api):
     out = res["structuredContent"]
     assert out["codes"][0]["distance_m"] == 0
     assert out["road"] == {"tier": "local", "label": "Petite rue", "name": None, "distance_m": 10}
-    assert out["hazards"]["flood"] == {"level": 2, "label_fr": "moyen"}
+    assert "hazards" not in out
+    assert common.attribution([OSM, "Flood and landslide risk indices: BNGRC."]) == [OSM]
     text = res["content"][0]["text"]
-    assert "Fokontany-wide, not this building" in text and "Road: Petite rue." in text
+    assert "Road: Petite rue." in text and "flood" not in text.lower()
 
 
 def test_locate_point_outside_madagascar(client, api):
@@ -819,7 +820,8 @@ def test_resolve_code_reads_a_link_and_the_context(client, api):
     assert out["url"] == "https://adiresy.mg/101-ARR6-50418"
     text = res["content"][0]["text"]
     assert text.startswith("101-ARR6-50418: Fokontany Andohalo, Commune 6e Arrondissement")
-    assert "Verified" in text and "BNGRC" in text
+    # The API sends the Fokontany hazards; the MCP leaves them out for now.
+    assert "Verified" in text and "BNGRC" not in text and "hazards" not in out
 
 
 def test_describe_address_marks_malagasy_as_draft(client, api):
@@ -984,6 +986,7 @@ def test_describe_area(client, api):
     res = call(client, "describe_area", {"area": "mg11101006"})
     out = res["structuredContent"]
     assert out["roads"] == ["Petite rue"] and out["counts"] == {"fokontany": 22}
+    assert "hazards" not in out
     text = res["content"][0]["text"]
     assert text.startswith("Commune 6e Arrondissement (MG11101006).")
     assert "40000 buildings, 150000 people (2022), 22 fokontany." in text
@@ -1140,7 +1143,7 @@ def test_map_tools_point_at_the_widget(map_client):
     tools = {t["name"]: t for t in rpc(map_client, "tools/list", {})["tools"]}
     for name in MAP_TOOLS:
         assert tools[name]["_meta"]["ui"] == {"resourceUri": widget.MAP_URI}
-    for name in ("pick_building", "map_shapes"):
+    for name in ("pick_building", "map_shapes", "map_tile"):
         assert tools[name]["_meta"]["ui"]["visibility"] == ["app"]
     assert "_meta" not in tools["search"] or not tools["search"]["_meta"]
 
@@ -1183,6 +1186,45 @@ def test_pick_building_reads_the_footprint(map_client, api):
 def test_pick_building_misses_without_error(map_client, api):
     out = call(map_client, "pick_building", {"lat": -18.92, "lng": 47.53})
     assert not out.get("isError") and out["structuredContent"]["code"] is None
+
+
+def test_map_tile_comes_through_the_site_and_is_kept(map_client, monkeypatch):
+    seen = []
+
+    def site(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, content=b"\x89PNG", headers={"Content-Type": "image/png"})
+
+    monkeypatch.setattr(common, "api_transport", httpx.MockTransport(site))
+    widget._tiles.clear()
+    args = {"theme": "dark", "z": 15, "x": 20709, "y": 18137}
+    for _ in range(2):
+        out = call(map_client, "map_tile", args)
+        assert out["content"] == [{"type": "image", "data": "iVBORw==", "mimeType": "image/png"}]
+    assert seen == ["https://adiresy.mg/api/basemap/dark/15/20709/18137"]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"theme": "sepia", "z": 3, "x": 1, "y": 1},
+        {"theme": "light", "z": 20, "x": 1, "y": 1},
+        {"theme": "light", "z": 3, "x": 8, "y": 1},
+    ],
+)
+def test_map_tile_refuses_what_is_not_a_tile(map_client, api, args):
+    widget._tiles.clear()
+    assert call(map_client, "map_tile", args)["isError"] is True
+    assert api.requests == []
+
+
+def test_map_tile_says_when_the_site_fails(map_client, monkeypatch):
+    monkeypatch.setattr(
+        common, "api_transport", httpx.MockTransport(lambda r: httpx.Response(502, text="no"))
+    )
+    widget._tiles.clear()
+    out = call(map_client, "map_tile", {"theme": "light", "z": 3, "x": 1, "y": 1})
+    assert out["isError"] is True and "unavailable" in out["content"][0]["text"]
 
 
 def test_map_shapes_reads_footprint_and_outline(map_client, api):

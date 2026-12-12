@@ -1,0 +1,357 @@
+{
+ "id": "S06",
+ "question": "Explique en malgache à ma mère comment trouver 101-ARR6-50418 depuis le marché le plus proche.",
+ "calls": [
+  {
+   "method": "GET",
+   "path": "/landmarks/resolve/",
+   "params": {
+    "q": "marché",
+    "near": "-18.89,47.51",
+    "candidates": 1
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "data": {
+     "interpreted": {
+      "place_text": "marche",
+      "relation": null,
+      "stated_distance_m": null,
+      "relation_distance_m": null,
+      "area": null,
+      "area_candidates": [],
+      "found_in_area": true,
+      "travel": null,
+      "coming_from": null,
+      "heading_to": null,
+      "zone_params": {}
+     },
+     "ambiguous": false,
+     "candidates": [
+      {
+       "name": "Tsena Ambohimanarina",
+       "kind": "poi",
+       "source": "osm",
+       "ref": {
+        "osm_type": "node",
+        "osm_id": 1003
+       },
+       "ref_id": "osm:N1003",
+       "class_label": "Marché",
+       "lat": -18.888,
+       "lng": 47.512,
+       "confidence": 0.66,
+       "matched_alias": null,
+       "areas": [
+        {
+         "level": "fokontany",
+         "name": "Ambohimanarina",
+         "pcode": "MG11101006010"
+        },
+        {
+         "level": "commune",
+         "name": "6e Arrondissement",
+         "pcode": "MG11101006"
+        }
+       ],
+       "admin": {
+        "region": {
+         "name": "Analamanga",
+         "pcode": "MG11"
+        },
+        "district": {
+         "name": "Antananarivo-Renivohitra",
+         "pcode": "MG11101"
+        },
+        "commune": {
+         "name": "6e Arrondissement",
+         "pcode": "MG11101006"
+        },
+        "fokontany": {
+         "name": "Ambohimanarina",
+         "pcode": "MG11101006010"
+        },
+        "boundary_version": "cod-ab-mdg, adapté · 2026-06-10"
+       },
+       "codes": [
+        {
+         "code": "101-ARR6-50440",
+         "url": "https://adiresy.mg/101-ARR6-50440",
+         "distance_m": 19,
+         "is_verified": false,
+         "inside": false,
+         "lat": -18.8882,
+         "lng": 47.5121
+        }
+       ],
+       "pick_url": "https://adiresy.mg/pick?near=-18.888000,47.512000&r=150"
+      }
+     ],
+     "attribution": "Données © contributeurs OpenStreetMap"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/addresses/101-ARR6-50418/describe/",
+   "params": {
+    "lang": "mg"
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "data": {
+     "code": "101-ARR6-50418",
+     "url": "https://adiresy.mg/101-ARR6-50418",
+     "sentence": "Fokontany Ambohimanarina, 150 metatra atsimo atsinanana amin'ny Église FJKM Ambohimanarina, 220 metatra atsimo amin'ny lalana RN 4",
+     "lang": "mg",
+     "draft": true,
+     "landmark": {
+      "name": "Église FJKM Ambohimanarina",
+      "class_key": "amenity/place_of_worship",
+      "class_label": "Lieu de culte",
+      "source": "community",
+      "ref": {
+       "id": "6d1f0c1e-0000-4000-8000-000000000001"
+      },
+      "lat": -18.889,
+      "lng": 47.509,
+      "distance_m": 150,
+      "bearing": "sud-est",
+      "relation": "distance",
+      "named": true
+     },
+     "relation": "distance",
+     "across_road": null,
+     "road": null,
+     "main_road": {
+      "class": "primary",
+      "label": "Grand axe",
+      "name": "RN 4",
+      "distance_m": 220,
+      "lat": -18.888,
+      "lng": 47.51,
+      "bearing": "sud"
+     },
+     "admin": {
+      "region": {
+       "name": "Analamanga",
+       "pcode": "MG11"
+      },
+      "district": {
+       "name": "Antananarivo-Renivohitra",
+       "pcode": "MG11101"
+      },
+      "commune": {
+       "name": "6e Arrondissement",
+       "pcode": "MG11101006"
+      },
+      "fokontany": {
+       "name": "Ambohimanarina",
+       "pcode": "MG11101006010"
+      },
+      "boundary_version": "cod-ab-mdg, adapté · 2026-06-10"
+     },
+     "attribution": [
+      "Données © contributeurs OpenStreetMap",
+      "Limites administratives : BNGRC / OCHA-FISS (cod-ab-mdg, CC BY 3.0 IGO), adaptées par Adiresy (Communes selon le décret n°2015-592, 24 Régions)."
+     ]
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/routes/route/",
+   "params": {
+    "from": "osm:N1003",
+    "to": "101-ARR6-50418",
+    "profile": "foot"
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "data": {
+     "from": {
+      "kind": "landmark",
+      "label": "Tsena Ambohimanarina",
+      "lat": -18.888,
+      "lng": 47.512,
+      "ref_id": "osm:N1003"
+     },
+     "to": {
+      "kind": "code",
+      "label": "101-ARR6-50418",
+      "lat": -18.89,
+      "lng": 47.51,
+      "code": "101-ARR6-50418",
+      "url": "https://adiresy.mg/101-ARR6-50418"
+     },
+     "distance_m": 433,
+     "duration_s": 325,
+     "summary_fr": "6 min à pied, 430 m",
+     "line": {
+      "type": "LineString",
+      "coordinates": [
+       [
+        47.512,
+        -18.888
+       ],
+       [
+        47.512,
+        -18.888166666666667
+       ],
+       [
+        47.512,
+        -18.888333333333335
+       ],
+       [
+        47.512,
+        -18.8885
+       ],
+       [
+        47.512,
+        -18.88866666666667
+       ],
+       [
+        47.512,
+        -18.888833333333334
+       ],
+       [
+        47.512,
+        -18.889000000000003
+       ],
+       [
+        47.512,
+        -18.889166666666668
+       ],
+       [
+        47.512,
+        -18.889333333333333
+       ],
+       [
+        47.512,
+        -18.8895
+       ],
+       [
+        47.512,
+        -18.889666666666667
+       ],
+       [
+        47.512,
+        -18.889833333333335
+       ],
+       [
+        47.512,
+        -18.89
+       ],
+       [
+        47.511818181818185,
+        -18.89
+       ],
+       [
+        47.51163636363636,
+        -18.89
+       ],
+       [
+        47.51145454545455,
+        -18.89
+       ],
+       [
+        47.511272727272726,
+        -18.89
+       ],
+       [
+        47.51109090909091,
+        -18.89
+       ],
+       [
+        47.51090909090909,
+        -18.89
+       ],
+       [
+        47.51072727272727,
+        -18.89
+       ],
+       [
+        47.51054545454545,
+        -18.89
+       ],
+       [
+        47.510363636363635,
+        -18.89
+       ],
+       [
+        47.51018181818181,
+        -18.89
+       ],
+       [
+        47.51,
+        -18.89
+       ]
+      ]
+     },
+     "steps": [
+      {
+       "instruction_fr": "Partez par la petite rue (220 m)",
+       "instruction_mg": "Miaingà amin'ny lalana kely (220 m)",
+       "maneuver": "depart",
+       "modifier": null,
+       "distance_m": 222,
+       "duration_s": 167,
+       "location": {
+        "lat": -18.888,
+        "lng": 47.512
+       },
+       "road": {
+        "class": "local",
+        "label": "Petite rue"
+       },
+       "landmark": null
+      },
+      {
+       "instruction_fr": "Tournez à droite (210 m)",
+       "instruction_mg": "Mivilia ankavanana (210 m)",
+       "maneuver": "turn",
+       "modifier": "right",
+       "distance_m": 210,
+       "duration_s": 158,
+       "location": {
+        "lat": -18.89,
+        "lng": 47.512
+       },
+       "road": null,
+       "landmark": null
+      },
+      {
+       "instruction_fr": "Vous êtes arrivé : 101-ARR6-50418",
+       "instruction_mg": "Tonga ianao : 101-ARR6-50418",
+       "maneuver": "arrive",
+       "modifier": null,
+       "distance_m": 0,
+       "duration_s": 0,
+       "location": {
+        "lat": -18.89,
+        "lng": 47.51
+       },
+       "road": null,
+       "landmark": null
+      }
+     ],
+     "profile": "foot",
+     "notes": {
+      "fr": [
+       "Pas de profil moto : les temps en voiture approchent ceux d'une livraison à moto.",
+       "Les routes hors des villes sont inégalement cartographiées : les temps sont des estimations."
+      ],
+      "mg": [
+       "Tsy misy kajy ho an'ny moto : ny fotoana amin'ny fiara no akaiky indrindra.",
+       "Tsy feno ny sarintany ivelan'ny tanàna : tombana ihany ny fotoana."
+      ]
+     },
+     "attribution": "Données © contributeurs OpenStreetMap"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+{
+ "id": "S04",
+ "question": "I'm at -18.9137, 47.5361. Which Commune and Fokontany do I put on the survey form?",
+ "calls": [
+  {
+   "method": "GET",
+   "path": "/locate/",
+   "params": {
+    "lat": -18.9137,
+    "lng": 47.5361
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "data": {
+     "point": {
+      "lat": -18.9137,
+      "lng": 47.5361
+     },
+     "admin": {
+      "region": {
+       "name": "Analamanga",
+       "pcode": "MG11"
+      },
+      "district": {
+       "name": "Antananarivo-Renivohitra",
+       "pcode": "MG11101"
+      },
+      "commune": {
+       "name": "4e Arrondissement",
+       "pcode": "MG11101004"
+      },
+      "fokontany": {
+       "name": "Ambanidia",
+       "pcode": "MG11101004020"
+      },
+      "boundary_version": "cod-ab-mdg, adapté · 2026-06-10"
+     },
+     "in_madagascar": true,
+     "codes": [
+      {
+       "code": "101-ARR4-20001",
+       "url": "https://adiresy.mg/101-ARR4-20001",
+       "distance_m": 9,
+       "is_verified": false,
+       "inside": false,
+       "lat": -18.9136,
+       "lng": 47.5362
+      }
+     ],
+     "landmarks": {
+      "summary_fr": "Fokontany Ambanidia, Commune 4e Arrondissement",
+      "items": [],
+      "areas": [
+       {
+        "level": "fokontany",
+        "name": "Ambanidia",
+        "pcode": "MG11101004020"
+       },
+       {
+        "level": "commune",
+        "name": "4e Arrondissement",
+        "pcode": "MG11101004"
+       }
+      ],
+      "road": null,
+      "main_road": null,
+      "attribution": "Données © contributeurs OpenStreetMap"
+     },
+     "road": null,
+     "hazards": null,
+     "attribution": [
+      "Données © contributeurs OpenStreetMap",
+      "Limites administratives : BNGRC / OCHA-FISS (cod-ab-mdg, CC BY 3.0 IGO), adaptées par Adiresy (Communes selon le décret n°2015-592, 24 Régions)."
+     ]
+    }
+   }
+  }
+ ]
+}

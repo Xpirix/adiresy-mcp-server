@@ -62,7 +62,6 @@ class AreaResult(BaseModel):
     counts: dict[str, int] = Field(description="Units inside: fokontany, communes, districts.")
     buildings: int | None = None
     population: dict[str, int] | None = Field(None, description="{year, value}.")
-    hazards: dict[str, Any] | None = Field(None, description="BNGRC flood and landslide (0 to 4).")
     roads: list[str] = Field(description="Road tiers present (Commune and Fokontany).")
     landmarks: list[dict[str, Any]] = Field(
         description="Most prominent landmarks, with code links."
@@ -232,8 +231,8 @@ def register(server: MCPServer, settings: Settings) -> None:
         annotations=READ_ONLY,
         description=(
             "Use this to describe a Region, District, Commune or Fokontany by pcode: its "
-            "chain, how many Fokontany, buildings and people (latest year), flood and "
-            "landslide risk (BNGRC), the kinds of road in it and its best known landmarks. "
+            "chain, how many Fokontany, buildings and people (latest year), the kinds of "
+            "road in it and its best known landmarks. "
             "Get pcodes from search, find_landmark or adiresy://admin-hierarchy."
         ),
     )
@@ -255,7 +254,6 @@ def register(server: MCPServer, settings: Settings) -> None:
             counts=data.get("counts") or {},
             buildings=data.get("buildings"),
             population=data.get("population"),
-            hazards=data.get("hazards"),
             roads=[r["label"] for r in data.get("roads", [])],
             landmarks=data.get("landmarks", []),
             attribution=attribution(data.get("attribution")),

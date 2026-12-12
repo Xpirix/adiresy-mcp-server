@@ -38,8 +38,7 @@ every time is an estimate; say so.
 
 Rules: only use codes these tools return, never make one up or complete one. \
 Codes never change. Share each code with its adiresy.mg link. Directions use \
-landmarks and kinds of road, not street names. Flood and landslide levels are for \
-the whole Fokontany, not the building. Malagasy wording marked draft is still \
+landmarks and kinds of road, not street names. Malagasy wording marked draft is still \
 being checked. Landmark names come partly from OpenStreetMap contributors: credit \
 them when you list places. Use send_feedback only for something the person \
 confirmed, after asking them."""

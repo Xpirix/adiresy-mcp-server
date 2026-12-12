@@ -12,7 +12,6 @@ from ..common import (
     READ_ONLY,
     Admin,
     Code,
-    Hazards,
     Landmark,
     Road,
     admin,
@@ -21,8 +20,6 @@ from ..common import (
     chain_text,
     code_row,
     code_url,
-    hazards,
-    hazards_text,
     landmarks,
     result,
     road,
@@ -42,7 +39,6 @@ class CodeResult(BaseModel):
     )
     landmarks: list[Landmark]
     road: Road | None = None
-    hazards: Hazards | None = None
     attribution: list[str]
 
 
@@ -64,7 +60,6 @@ class PointResult(BaseModel):
     landmark_sentence: str | None = None
     landmarks: list[Landmark]
     road: Road | None = None
-    hazards: Hazards | None = None
     attribution: list[str]
 
 
@@ -79,8 +74,7 @@ def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> N
             "Use this when someone gives an Adiresy code (101-ARR6-50418) or an adiresy.mg "
             "link. Returns the building's Region > District > Commune > Fokontany with "
             "pcodes, whether it is verified, a sentence saying how to find it (Fokontany, "
-            "landmark, kind of road), nearby landmarks and the Fokontany flood and "
-            "landslide classes."
+            "landmark, kind of road) and nearby landmarks."
         ),
     )
     async def resolve_code(
@@ -105,7 +99,6 @@ def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> N
             sentence_fr=context.get("sentence_fr") or lm.get("summary_fr") or None,
             landmarks=landmarks(lm.get("items", [])),
             road=road(context.get("road")),
-            hazards=hazards(context.get("hazards")),
             attribution=attribution(context.get("attribution") or lm.get("attribution")),
         )
         if not context:  # the API could not build the context: the address stands
@@ -121,8 +114,6 @@ def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> N
             lines.append(out.sentence_fr)
         if out.is_verified:
             lines.append("Verified address.")
-        if out.hazards:
-            lines.append(hazards_text(out.hazards))
         return result(out, "\n".join(lines))
 
     @server.tool(
@@ -169,7 +160,7 @@ def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> N
             "Use this when you have coordinates (a shared pin, a phone location, a map "
             "tap): returns its Region > District > Commune > Fokontany with pcodes, the "
             "nearest building codes (the one containing the point first), landmarks around "
-            "it, the kind of road and the Fokontany flood and landslide classes."
+            "it and the kind of road."
         ),
     )
     async def locate_point(
@@ -189,7 +180,6 @@ def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> N
             landmark_sentence=lm.get("summary_fr") or None,
             landmarks=landmarks(lm.get("items", [])),
             road=road(data.get("road")),
-            hazards=hazards(data.get("hazards")),
             attribution=attribution(data.get("attribution")),
         )
         if not out.in_madagascar:
@@ -204,6 +194,4 @@ def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> N
                 "Nearest codes: "
                 + ", ".join(f"{c.code} ({c.distance_m} m) {c.url}" for c in out.codes)
             )
-        if out.hazards:
-            lines.append(hazards_text(out.hazards))
         return result(out, "\n".join(lines))

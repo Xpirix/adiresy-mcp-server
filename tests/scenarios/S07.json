@@ -1,0 +1,223 @@
+{
+ "id": "S07",
+ "question": "Je dois rencontrer le livreur. Propose un point de rendez-vous connu entre Analakely et 101-ARR6-50418.",
+ "calls": [
+  {
+   "method": "GET",
+   "path": "/landmarks/resolve/",
+   "params": {
+    "q": "Analakely",
+    "candidates": 1
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "data": {
+     "interpreted": {
+      "place_text": "analakely",
+      "relation": null,
+      "stated_distance_m": null,
+      "relation_distance_m": null,
+      "area": {
+       "level": "fokontany",
+       "pcode": "MG11101001001",
+       "name": "Analakely",
+       "source": "query"
+      },
+      "area_candidates": [
+       {
+        "level": "fokontany",
+        "name": "Analakely",
+        "pcodes": [
+         "MG11101001001"
+        ],
+        "commune": {
+         "name": "1er Arrondissement",
+         "pcode": "MG11101001"
+        }
+       }
+      ],
+      "found_in_area": true,
+      "travel": null,
+      "coming_from": null,
+      "heading_to": null,
+      "zone_params": {}
+     },
+     "ambiguous": false,
+     "candidates": [
+      {
+       "name": "Tsena Analakely",
+       "kind": "poi",
+       "source": "osm",
+       "ref": {
+        "osm_type": "node",
+        "osm_id": 1001
+       },
+       "ref_id": "osm:N1001",
+       "class_label": "Marché",
+       "lat": -18.9083,
+       "lng": 47.5262,
+       "confidence": 0.77,
+       "matched_alias": null,
+       "areas": [
+        {
+         "level": "fokontany",
+         "name": "Analakely",
+         "pcode": "MG11101001001"
+        },
+        {
+         "level": "commune",
+         "name": "1er Arrondissement",
+         "pcode": "MG11101001"
+        }
+       ],
+       "admin": {
+        "region": {
+         "name": "Analamanga",
+         "pcode": "MG11"
+        },
+        "district": {
+         "name": "Antananarivo-Renivohitra",
+         "pcode": "MG11101"
+        },
+        "commune": {
+         "name": "1er Arrondissement",
+         "pcode": "MG11101001"
+        },
+        "fokontany": {
+         "name": "Analakely",
+         "pcode": "MG11101001001"
+        },
+        "boundary_version": "cod-ab-mdg, adapté · 2026-06-10"
+       },
+       "codes": [
+        {
+         "code": "101-1ERA-24600",
+         "url": "https://adiresy.mg/101-1ERA-24600",
+         "distance_m": 9,
+         "is_verified": false,
+         "inside": false,
+         "lat": -18.9084,
+         "lng": 47.5263
+        }
+       ],
+       "pick_url": "https://adiresy.mg/pick?near=-18.908300,47.526200&r=150"
+      }
+     ],
+     "attribution": "Données © contributeurs OpenStreetMap"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/routes/meeting-point/",
+   "params": {
+    "a": "osm:N1001",
+    "b": "101-ARR6-50418"
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "data": {
+     "a": {
+      "kind": "landmark",
+      "label": "Tsena Analakely",
+      "lat": -18.9083,
+      "lng": 47.5262,
+      "ref_id": "osm:N1001"
+     },
+     "b": {
+      "kind": "code",
+      "label": "101-ARR6-50418",
+      "lat": -18.89,
+      "lng": 47.51,
+      "code": "101-ARR6-50418",
+      "url": "https://adiresy.mg/101-ARR6-50418"
+     },
+     "profile_a": "car",
+     "profile_b": "car",
+     "distance_apart_m": 2654,
+     "candidates": [
+      {
+       "name": "EPP Ankorondrano",
+       "class_label": "École",
+       "lat": -18.893,
+       "lng": 47.525,
+       "ref_id": "osm:N1004",
+       "minutes_from_a": 4,
+       "minutes_from_b": 4,
+       "fokontany": {
+        "name": "Ankorondrano Andranomahery",
+        "pcode": "MG11101004010"
+       },
+       "code": {
+        "code": "101-ARR4-10010",
+        "url": "https://adiresy.mg/101-ARR4-10010",
+        "distance_m": 9,
+        "is_verified": false,
+        "inside": false,
+        "lat": -18.8931,
+        "lng": 47.5251
+       }
+      },
+      {
+       "name": "Église Saint-Joseph",
+       "class_label": "Lieu de culte",
+       "lat": -18.896,
+       "lng": 47.519,
+       "ref_id": "osm:N1005",
+       "minutes_from_a": 5,
+       "minutes_from_b": 4,
+       "fokontany": {
+        "name": "Ankorondrano Andranomahery",
+        "pcode": "MG11101004010"
+       },
+       "code": {
+        "code": "101-ARR4-10011",
+        "url": "https://adiresy.mg/101-ARR4-10011",
+        "distance_m": 9,
+        "is_verified": false,
+        "inside": false,
+        "lat": -18.8961,
+        "lng": 47.5191
+       }
+      },
+      {
+       "name": "Tsena Analakely",
+       "class_label": "Marché",
+       "lat": -18.9083,
+       "lng": 47.5262,
+       "ref_id": "osm:N1001",
+       "minutes_from_a": 1,
+       "minutes_from_b": 8,
+       "fokontany": {
+        "name": "Analakely",
+        "pcode": "MG11101001001"
+       },
+       "code": {
+        "code": "101-1ERA-24600",
+        "url": "https://adiresy.mg/101-1ERA-24600",
+        "distance_m": 9,
+        "is_verified": false,
+        "inside": false,
+        "lat": -18.9084,
+        "lng": 47.5263
+       }
+      }
+     ],
+     "notes": {
+      "fr": [
+       "Pas de profil moto : les temps en voiture approchent ceux d'une livraison à moto.",
+       "Les routes hors des villes sont inégalement cartographiées : les temps sont des estimations."
+      ],
+      "mg": [
+       "Tsy misy kajy ho an'ny moto : ny fotoana amin'ny fiara no akaiky indrindra.",
+       "Tsy feno ny sarintany ivelan'ny tanàna : tombana ihany ny fotoana."
+      ]
+     },
+     "attribution": "Données © contributeurs OpenStreetMap"
+    }
+   }
+  }
+ ]
+}

@@ -9,19 +9,24 @@ Fokontany outline and a building's footprint).
 
 The HTML is built by mcp/widget. Basemap tiles come through the site's
 /api/basemap proxy, which keeps the MapTiler key off the page; everything
-else arrives through tool calls, so the page needs no other domain.
+else arrives through tool calls, so the page needs no other domain. A host
+whose sandbox cannot load the site (Claude keeps the page off localhost, and
+a host may drop a domain from the CSP) gets the tiles through `map_tile`.
 """
 
+import base64
 import logging
+from collections import OrderedDict
 from typing import Annotated, Any
 
+import httpx
 from mcp.server.apps import Apps, ResourceCsp, ResourcePermissions
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import CallToolResult
+from mcp.types import CallToolResult, ImageContent
 from pydantic import BaseModel, Field
 
-from . import validation
+from . import common, validation
 from .common import READ_ONLY, Admin, admin, api_for, code_url, result
 from .config import Settings
 
@@ -31,6 +36,38 @@ MAP_URI = "ui://adiresy/map"
 SITE_PLACEHOLDER = "__ADIRESY_SITE__"
 # The tap lands on or next to a footprint: further than this is a miss.
 PICK_RADIUS_M = 30
+# Tiles sent through map_tile: the deepest zoom the site serves, and how many
+# recent tiles this process keeps (about 30 KB each).
+TILE_MAX_ZOOM = 19
+TILE_CACHE_SIZE = 512
+TILE_THEMES = ("light", "dark")
+
+_tiles: OrderedDict[tuple, tuple[str, str]] = OrderedDict()
+
+
+async def _tile(settings: Settings, theme: str, z: int, x: int, y: int) -> tuple[str, str]:
+    """A basemap tile from the site's proxy, as base64 and its MIME type."""
+    if theme not in TILE_THEMES or not 0 <= z <= TILE_MAX_ZOOM:
+        raise ToolError("No such tile.")
+    if not (0 <= x < 2**z and 0 <= y < 2**z):
+        raise ToolError("No such tile.")
+    key = (settings.site_url, theme, z, x, y)
+    if key in _tiles:
+        _tiles.move_to_end(key)
+        return _tiles[key]
+    url = f"{settings.site_url}/api/basemap/{theme}/{z}/{x}/{y}"
+    try:
+        async with httpx.AsyncClient(transport=common.api_transport, timeout=10) as http:
+            response = await http.get(url)
+    except httpx.HTTPError:
+        raise ToolError("The basemap is unavailable.") from None
+    mime = response.headers.get("content-type", "").split(";")[0]
+    if response.status_code != 200 or not mime.startswith("image/"):
+        raise ToolError("The basemap is unavailable.")
+    _tiles[key] = (base64.b64encode(response.content).decode(), mime)
+    if len(_tiles) > TILE_CACHE_SIZE:
+        _tiles.popitem(last=False)
+    return _tiles[key]
 
 
 class Picked(BaseModel):
@@ -146,6 +183,18 @@ def build_apps(settings: Settings) -> Apps | None:
             if pcode:
                 out.outline = await api.get(f"/geo/fokontany/{pcode}/geometry/", allow_missing=True)
         return result(out, "Shapes for the map.")
+
+    @apps.tool(
+        resource_uri=MAP_URI,
+        visibility=["app"],
+        name="map_tile",
+        title="A basemap tile",
+        annotations=READ_ONLY,
+        description="For the map: one basemap tile, when the page cannot load the tile URL.",
+    )
+    async def map_tile(theme: str, z: int, x: int, y: int) -> CallToolResult:
+        data, mime = await _tile(settings, theme, z, x, y)
+        return CallToolResult(content=[ImageContent(type="image", data=data, mimeType=mime)])
 
     return apps
 

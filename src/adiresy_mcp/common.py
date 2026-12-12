@@ -74,18 +74,6 @@ class Road(BaseModel):
     distance_m: int | None = None
 
 
-class HazardLevel(BaseModel):
-    level: int = Field(description="0 (none) to 4 (very high).")
-    label_fr: str
-
-
-class Hazards(BaseModel):
-    flood: HazardLevel | None = None
-    landslide: HazardLevel | None = None
-    note_fr: str = Field(description="These are Fokontany-wide classes, not the building's.")
-    source: str
-
-
 # ── Builders from API rows ───────────────────────────────────────────────────
 
 
@@ -141,22 +129,16 @@ def road(data: dict | None) -> Road | None:
     )
 
 
-def hazards(data: dict | None) -> Hazards | None:
-    if not data or "note_fr" not in data:
-        return None
-    level = lambda v: HazardLevel(level=v["level"], label_fr=v["label_fr"]) if v else None  # noqa: E731
-    return Hazards(
-        flood=level(data.get("flood")),
-        landslide=level(data.get("landslide")),
-        note_fr=data["note_fr"],
-        source=data.get("source") or "BNGRC",
-    )
+# The API credits BNGRC for the Fokontany hazards it sends; the tools leave
+# the hazards out for now, so the credit goes with them.
+_DROPPED_CREDITS = ("flood and landslide",)
 
 
 def attribution(value) -> list[str]:
     if not value:
         return []
-    return [value] if isinstance(value, str) else list(value)
+    lines = [value] if isinstance(value, str) else list(value)
+    return [line for line in lines if not line.lower().startswith(_DROPPED_CREDITS)]
 
 
 # ── Text helpers ─────────────────────────────────────────────────────────────
@@ -175,17 +157,6 @@ def chain_text(a: Admin) -> str:
         if unit
     ]
     return ", ".join(parts)
-
-
-def hazards_text(h: Hazards | None) -> str:
-    if h is None:
-        return ""
-    bits = [
-        f"{word} {v.label_fr} ({v.level}/4)"
-        for word, v in (("flood", h.flood), ("landslide", h.landslide))
-        if v
-    ]
-    return f"Fokontany risk (BNGRC): {', '.join(bits)}. Fokontany-wide, not this building."
 
 
 # ── Calls ────────────────────────────────────────────────────────────────────

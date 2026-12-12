@@ -107,16 +107,49 @@ const map = L.map('map', {
 }).setView(MADAGASCAR, 6)
 map.attributionControl.setPrefix(false)
 
+// Tiles load straight from the site. Some hosts keep the page from reaching
+// it (Claude's sandbox cannot load localhost, a host may drop the domain from
+// the CSP): after the first tile fails, every tile comes through the map_tile
+// tool instead, which the host relays to the server.
+let tilesViaTool = false
+
+class BasemapTiles extends L.TileLayer {
+  protected createTile(coords: L.Coords, done: L.DoneCallback): HTMLElement {
+    if (!tilesViaTool) return super.createTile(coords, done)
+    const img = document.createElement('img')
+    img.alt = ''
+    img.setAttribute('role', 'presentation')
+    const args = { theme, z: coords.z, x: coords.x, y: coords.y }
+    app
+      .callServerTool({ name: 'map_tile', arguments: args })
+      .then((res) => {
+        const part = res.content?.find((c) => c.type === 'image')
+        if (res.isError || !part || part.type !== 'image') throw new Error('tile')
+        img.onload = () => done(undefined, img)
+        img.onerror = () => done(new Error('tile'), img)
+        img.src = `data:${part.mimeType};base64,${part.data}`
+      })
+      .catch((err: unknown) => done(err instanceof Error ? err : new Error('tile'), img))
+    return img
+  }
+}
+
 let theme: Theme = 'light'
 let tiles: L.TileLayer | null = null
 function setTheme(next: Theme) {
   theme = next
   document.documentElement.dataset.theme = next
   tiles?.remove()
-  tiles = L.tileLayer(`${SITE}/api/basemap/${next}/{z}/{x}/{y}`, {
+  const layer = new BasemapTiles(`${SITE}/api/basemap/${next}/{z}/{x}/{y}`, {
     maxZoom: 19,
     attribution: '© MapTiler © contributeurs OpenStreetMap',
-  }).addTo(map)
+  })
+  layer.on('tileerror', () => {
+    if (tilesViaTool) return
+    tilesViaTool = true
+    layer.redraw()
+  })
+  tiles = layer.addTo(map)
 }
 
 const shapes = L.featureGroup().addTo(map)

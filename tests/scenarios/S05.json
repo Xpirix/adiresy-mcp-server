@@ -1,0 +1,92 @@
+{
+ "id": "S05",
+ "question": "Mon code c'est 101-ARR6-5041, vous trouvez ma maison ?",
+ "calls": [
+  {
+   "method": "GET",
+   "path": "/addresses/101-ARR6-5041/",
+   "params": {
+    "include": "context"
+   },
+   "status": 404,
+   "body": {
+    "status": "error",
+    "code": "NOT_FOUND",
+    "message": "Aucune adresse trouvée pour le code 101-ARR6-5041"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/addresses/101-ARR6-50418/",
+   "params": {
+    "include": "context"
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "data": {
+     "id": "4a38c9cf-db03-4811-a43e-72b89f0c5bf1",
+     "canonical_code": "101-ARR6-50418",
+     "district_code": "101",
+     "commune_short": "ARR6",
+     "serial": 50418,
+     "fokontany": "51a3c0d0-837d-47c6-9671-2165dfcc6c1c",
+     "fokontany_name": "Ambohimanarina",
+     "commune_name": "6e Arrondissement",
+     "district_name": "Antananarivo-Renivohitra",
+     "region_name": "Analamanga",
+     "latitude": -18.89,
+     "longitude": 47.51,
+     "landmark_ref": "",
+     "is_verified": false,
+     "notes": "",
+     "building_id": "6fbde420-cc97-4e80-a318-72722e73911c",
+     "context": {
+      "admin": {
+       "region": {
+        "name": "Analamanga",
+        "pcode": "MG11"
+       },
+       "district": {
+        "name": "Antananarivo-Renivohitra",
+        "pcode": "MG11101"
+       },
+       "commune": {
+        "name": "6e Arrondissement",
+        "pcode": "MG11101006"
+       },
+       "fokontany": {
+        "name": "Ambohimanarina",
+        "pcode": "MG11101006010"
+       },
+       "boundary_version": "cod-ab-mdg, adapté · 2026-06-10"
+      },
+      "sentence_fr": "Fokontany Ambohimanarina, 150 m au sud-est d'Église FJKM Ambohimanarina, à 220 m au sud de la RN 4",
+      "road": null,
+      "hazards": {
+       "flood": {
+        "level": 3,
+        "label_fr": "élevé",
+        "label_mg": "avo"
+       },
+       "landslide": {
+        "level": 0,
+        "label_fr": "nul",
+        "label_mg": "tsy misy"
+       },
+       "scale": "0 (nul) à 4 (très élevé)",
+       "level_of": "fokontany",
+       "note_fr": "Niveau du Fokontany entier (BNGRC), pas du bâtiment : une maison sur une hauteur peut être hors d'eau dans un Fokontany à risque, et l'inverse.",
+       "source": "BNGRC"
+      },
+      "attribution": [
+       "Données © contributeurs OpenStreetMap",
+       "Limites administratives : BNGRC / OCHA-FISS (cod-ab-mdg, CC BY 3.0 IGO), adaptées par Adiresy (Communes selon le décret n°2015-592, 24 Régions).",
+       "BNGRC"
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

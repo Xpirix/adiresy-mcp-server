@@ -1,0 +1,298 @@
+{
+ "id": "S03",
+ "question": "A customer wrote 'Ambohimanarina, près de l'église FJKM'. Which Fokontany could this be, and is there a verified address nearby?",
+ "calls": [
+  {
+   "method": "GET",
+   "path": "/landmarks/resolve/",
+   "params": {
+    "q": "Ambohimanarina, près de l'église FJKM"
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "data": {
+     "interpreted": {
+      "place_text": "eglise fjkm",
+      "relation": "near",
+      "stated_distance_m": null,
+      "relation_distance_m": 150,
+      "area": {
+       "level": "fokontany",
+       "pcode": "MG11101006010",
+       "name": "Ambohimanarina",
+       "source": "query"
+      },
+      "area_candidates": [
+       {
+        "level": "fokontany",
+        "name": "Ambohimanarina",
+        "pcodes": [
+         "MG11101006010"
+        ],
+        "commune": {
+         "name": "6e Arrondissement",
+         "pcode": "MG11101006"
+        }
+       },
+       {
+        "level": "fokontany",
+        "name": "Ambohimanarina",
+        "pcodes": [
+         "MG11103010005"
+        ],
+        "commune": {
+         "name": "Ambohidratrimo",
+         "pcode": "MG11103010"
+        }
+       }
+      ],
+      "found_in_area": true,
+      "travel": null,
+      "coming_from": null,
+      "heading_to": null,
+      "zone_params": {
+       "relation": "near"
+      }
+     },
+     "ambiguous": true,
+     "candidates": [
+      {
+       "name": "Église FJKM Ambohimanarina",
+       "kind": "landmark",
+       "source": "community",
+       "ref": {
+        "id": "6d1f0c1e-0000-4000-8000-000000000001"
+       },
+       "ref_id": "landmark:6d1f0c1e-0000-4000-8000-000000000001",
+       "class_label": "Lieu de culte",
+       "lat": -18.889,
+       "lng": 47.509,
+       "confidence": 0.74,
+       "matched_alias": null,
+       "areas": [
+        {
+         "level": "fokontany",
+         "name": "Ambohimanarina",
+         "pcode": "MG11101006010"
+        },
+        {
+         "level": "commune",
+         "name": "6e Arrondissement",
+         "pcode": "MG11101006"
+        }
+       ],
+       "admin": {
+        "region": {
+         "name": "Analamanga",
+         "pcode": "MG11"
+        },
+        "district": {
+         "name": "Antananarivo-Renivohitra",
+         "pcode": "MG11101"
+        },
+        "commune": {
+         "name": "6e Arrondissement",
+         "pcode": "MG11101006"
+        },
+        "fokontany": {
+         "name": "Ambohimanarina",
+         "pcode": "MG11101006010"
+        },
+        "boundary_version": "cod-ab-mdg, adapté · 2026-06-10"
+       },
+       "codes": [
+        {
+         "code": "101-ARR6-50420",
+         "url": "https://adiresy.mg/101-ARR6-50420",
+         "distance_m": 34,
+         "is_verified": true,
+         "inside": false,
+         "lat": -18.8893,
+         "lng": 47.5092
+        },
+        {
+         "code": "101-ARR6-50421",
+         "url": "https://adiresy.mg/101-ARR6-50421",
+         "distance_m": 34,
+         "is_verified": false,
+         "inside": false,
+         "lat": -18.8887,
+         "lng": 47.5088
+        },
+        {
+         "code": "101-ARR6-50418",
+         "url": "https://adiresy.mg/101-ARR6-50418",
+         "distance_m": 147,
+         "is_verified": false,
+         "inside": false,
+         "lat": -18.89,
+         "lng": 47.51
+        }
+       ],
+       "pick_url": "https://adiresy.mg/pick?near=-18.889000,47.509000&r=150"
+      },
+      {
+       "name": "Église FJKM Ambohimanarina",
+       "kind": "landmark",
+       "source": "community",
+       "ref": {
+        "id": "6d1f0c1e-0000-4000-8000-000000000002"
+       },
+       "ref_id": "landmark:6d1f0c1e-0000-4000-8000-000000000002",
+       "class_label": "Lieu de culte",
+       "lat": -18.82,
+       "lng": 47.44,
+       "confidence": 0.74,
+       "matched_alias": null,
+       "areas": [
+        {
+         "level": "fokontany",
+         "name": "Ambohimanarina",
+         "pcode": "MG11103010005"
+        },
+        {
+         "level": "commune",
+         "name": "Ambohidratrimo",
+         "pcode": "MG11103010"
+        }
+       ],
+       "admin": {
+        "region": {
+         "name": "Analamanga",
+         "pcode": "MG11"
+        },
+        "district": {
+         "name": "Ambohidratrimo",
+         "pcode": "MG11103"
+        },
+        "commune": {
+         "name": "Ambohidratrimo",
+         "pcode": "MG11103010"
+        },
+        "fokontany": {
+         "name": "Ambohimanarina",
+         "pcode": "MG11103010005"
+        },
+        "boundary_version": "cod-ab-mdg, adapté · 2026-06-10"
+       },
+       "codes": [
+        {
+         "code": "103-AMBD-00110",
+         "url": "https://adiresy.mg/103-AMBD-00110",
+         "distance_m": 34,
+         "is_verified": true,
+         "inside": false,
+         "lat": -18.8203,
+         "lng": 47.4402
+        }
+       ],
+       "pick_url": "https://adiresy.mg/pick?near=-18.820000,47.440000&r=150"
+      }
+     ],
+     "attribution": "Données © contributeurs OpenStreetMap",
+     "question": {
+      "text_fr": "Lequel est-ce : 1) Église FJKM Ambohimanarina (Commune 6e Arrondissement, près de Tsena Ambohimanarina, sur une petite rue) ; 2) Église FJKM Ambohimanarina (Commune Ambohidratrimo) ?",
+      "text_mg": "Iza amin'ireto no tianao holazaina : 1) Église FJKM Ambohimanarina (Kaominina 6e Arrondissement, akaikin'ny Tsena Ambohimanarina, amin'ny lalana kely) ; 2) Église FJKM Ambohimanarina (Kaominina Ambohidratrimo) ?",
+      "mg_is_draft": true,
+      "options": [
+       {
+        "candidate": 0,
+        "name": "Église FJKM Ambohimanarina",
+        "hint_fr": "Commune 6e Arrondissement, près de Tsena Ambohimanarina, sur une petite rue",
+        "hint_mg": "Kaominina 6e Arrondissement, akaikin'ny Tsena Ambohimanarina, amin'ny lalana kely"
+       },
+       {
+        "candidate": 1,
+        "name": "Église FJKM Ambohimanarina",
+        "hint_fr": "Commune Ambohidratrimo",
+        "hint_mg": "Kaominina Ambohidratrimo"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/landmarks/zone/",
+   "params": {
+    "lat": -18.889,
+    "lng": 47.509,
+    "relation": "near"
+   },
+   "status": 200,
+   "body": {
+    "status": "ok",
+    "data": {
+     "kind": "circle",
+     "center": {
+      "lat": -18.889,
+      "lng": 47.509
+     },
+     "radius_m": 150,
+     "relation": "near",
+     "admin": {
+      "region": {
+       "name": "Analamanga",
+       "pcode": "MG11"
+      },
+      "district": {
+       "name": "Antananarivo-Renivohitra",
+       "pcode": "MG11101"
+      },
+      "commune": {
+       "name": "6e Arrondissement",
+       "pcode": "MG11101006"
+      },
+      "fokontany": {
+       "name": "Ambohimanarina",
+       "pcode": "MG11101006010"
+      },
+      "boundary_version": "cod-ab-mdg, adapté · 2026-06-10"
+     },
+     "buildings_in_zone": 3,
+     "codes": [
+      {
+       "code": "101-ARR6-50420",
+       "url": "https://adiresy.mg/101-ARR6-50420",
+       "distance_m": 34,
+       "is_verified": true,
+       "inside": false,
+       "lat": -18.8893,
+       "lng": 47.5092
+      },
+      {
+       "code": "101-ARR6-50421",
+       "url": "https://adiresy.mg/101-ARR6-50421",
+       "distance_m": 34,
+       "is_verified": false,
+       "inside": false,
+       "lat": -18.8887,
+       "lng": 47.5088
+      },
+      {
+       "code": "101-ARR6-50418",
+       "url": "https://adiresy.mg/101-ARR6-50418",
+       "distance_m": 147,
+       "is_verified": false,
+       "inside": false,
+       "lat": -18.89,
+       "lng": 47.51
+      }
+     ],
+     "verified_codes": [
+      "101-ARR6-50420"
+     ],
+     "truncated": false,
+     "pick_url": "https://adiresy.mg/pick?near=-18.889000,47.509000&r=150",
+     "note_fr": "Les mots s'arrêtent à cette zone : la personne choisit son bâtiment sur la carte, avec le lien de choix ou « Me localiser ».",
+     "attribution": [
+      "Données © contributeurs OpenStreetMap",
+      "Limites administratives : BNGRC / OCHA-FISS (cod-ab-mdg, CC BY 3.0 IGO), adaptées par Adiresy (Communes selon le décret n°2015-592, 24 Régions)."
+     ]
+    }
+   }
+  }
+ ]
+}

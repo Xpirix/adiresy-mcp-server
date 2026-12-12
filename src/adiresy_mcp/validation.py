@@ -74,9 +74,12 @@ def code(text: str) -> str:
     found = CODE_IN_URL_RE.search(raw)
     candidate = (found.group(1) if found else raw).upper()
     if not CODE_RE.match(candidate):
+        # No example code here: next to a mistyped code, an example reads as
+        # the answer (101-ARR6-5041 is not one digit away from a real code).
         raise InvalidInput(
-            "code must look like 101-ARR6-50418 (District code, Commune abbreviation, "
-            "building serial), or be an adiresy.mg link to one."
+            "This is not a whole Adiresy code: ask the person to read it again, never "
+            "complete it. A code has a 3-digit District number, the Commune abbreviation "
+            "and a 5-digit building serial, or comes as an adiresy.mg link."
         )
     return candidate
 
