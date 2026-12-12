@@ -95,11 +95,11 @@ Ask in French, Malagasy or English; the assistant answers in the same language.
 
 ### Codes and addresses
 
-- « Une cliente m'envoie 101-5EAR-01135. C'est dans quel Fokontany ? »
+- "What's the code of the building at -18.9137, 47.5361?"
+- « Mon code c'est 101-5EAR-0113, tu trouves ma maison ? »
+- « Quelqu'un m'envoie 101-5EAR-01135. C'est où ? »
 - « Écris l'adresse de 101-1ERA-24546 comme sur un formulaire de banque. »
 - « adiresy.mg/101-2EAR-28106 : c'est près de quoi ? »
-- « Mon code c'est 101-5EAR-0113, tu trouves ma maison ? »
-- "What's the code of the building at -18.9137, 47.5361?"
 
 ### Landmarks and where people live
 
