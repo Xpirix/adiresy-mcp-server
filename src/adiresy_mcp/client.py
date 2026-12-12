@@ -54,6 +54,9 @@ def _error_for(response: httpx.Response, settings: Settings) -> ToolError:
         )
     if status == 429:
         reason = body.get("reason") if isinstance(body, dict) else None
+        code = body.get("code") if isinstance(body, dict) else None
+        if code == "daily_limit":
+            return ToolError(message or "This key has sent enough feedback for today.")
         if reason == "area_limit":
             return ToolError(
                 "This key has looked up too many different areas today; it works again "
@@ -101,6 +104,18 @@ class AdiresyClient:
             response = await self._http.get(path, params=clean)
         except httpx.HTTPError as exc:
             raise ToolError("The Adiresy API did not answer. Try again in a moment.") from exc
+        return self._data(response, allow_missing)
+
+    async def post(self, path: str, payload: dict[str, Any]) -> Any:
+        """The envelope's `data` of a POST with a JSON body."""
+        clean = {k: v for k, v in payload.items() if v is not None}
+        try:
+            response = await self._http.post(path, json=clean)
+        except httpx.HTTPError as exc:
+            raise ToolError("The Adiresy API did not answer. Try again in a moment.") from exc
+        return self._data(response, False)
+
+    def _data(self, response: httpx.Response, allow_missing: bool) -> Any:
         if allow_missing and response.status_code == 404:
             return None
         if response.status_code >= 400:

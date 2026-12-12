@@ -79,3 +79,40 @@ def code(text: str) -> str:
             "building serial), or be an adiresy.mg link to one."
         )
     return candidate
+
+
+def optional_int(value: int | None, minimum: int, maximum: int, name: str) -> int | None:
+    if value is None:
+        return None
+    if not minimum <= value <= maximum:
+        raise InvalidInput(f"{name} must be between {minimum} and {maximum}.")
+    return value
+
+
+def pcode(text: str) -> str:
+    clean = (text or "").strip().upper()
+    if not PCODE_RE.match(clean):
+        raise InvalidInput(
+            "area must be a pcode like MG11101001 (from find_landmark, search or the "
+            "adiresy://admin-hierarchy resource)."
+        )
+    return clean
+
+
+def choice(value: str | None, allowed: tuple[str, ...], name: str) -> str | None:
+    if value is None or value == "":
+        return None
+    if value not in allowed:
+        raise InvalidInput(f"{name} must be one of: {', '.join(allowed)}.")
+    return value
+
+
+def text(value: str | None, maximum: int, name: str, *, required: bool = False) -> str | None:
+    clean = " ".join((value or "").split())
+    if not clean:
+        if required:
+            raise InvalidInput(f"{name} is required.")
+        return None
+    if len(clean) > maximum:
+        raise InvalidInput(f"{name} is limited to {maximum} characters.")
+    return clean

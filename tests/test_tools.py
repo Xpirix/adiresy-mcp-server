@@ -8,43 +8,118 @@ import httpx
 import pytest
 from starlette.testclient import TestClient
 
+from adiresy_mcp import common, resources
 from adiresy_mcp import server as srv
 from adiresy_mcp.config import Settings
 
 SETTINGS = Settings(
-    api_url="http://api.test", site_url="https://adiresy.mg", allowed_hosts=["testserver"],
+    api_url="http://api.test",
+    site_url="https://adiresy.mg",
+    allowed_hosts=["testserver"],
 )
 KEY = {"X-Adiresy-Key": "k-123"}
 
+ADMIN = {
+    "region": {"name": "Analamanga", "pcode": "MG11"},
+    "district": {"name": "Antananarivo-Renivohitra", "pcode": "MG11101"},
+    "commune": {"name": "6e Arrondissement", "pcode": "MG11101006"},
+    "fokontany": {"name": "Andohalo", "pcode": "MG11101006001"},
+    "boundary_version": "cod-ab-mdg, adapté · 2026-06-10",
+}
+OSM = "Données © contributeurs OpenStreetMap"
 CANDIDATE = {
-    "name": "Lycée Andohalo", "kind": "poi", "source": "osm",
-    "ref": {"osm_type": "node", "osm_id": 1}, "class_label": "Lycée",
-    "lat": -18.92, "lng": 47.53, "confidence": 0.86, "matched_alias": None,
-    "areas": [
-        {"level": "fokontany", "name": "Andohalo", "pcode": "MG11101006001"},
-        {"level": "commune", "name": "6e Arrondissement", "pcode": "MG11101006"},
-    ],
+    "name": "Lycée Andohalo",
+    "kind": "poi",
+    "source": "osm",
+    "ref": {"osm_type": "node", "osm_id": 1},
+    "class_label": "Lycée",
+    "lat": -18.92,
+    "lng": 47.53,
+    "confidence": 0.86,
+    "matched_alias": None,
+    "areas": [{"level": "fokontany", "name": "Andohalo", "pcode": "MG11101006001"}],
+    "admin": ADMIN,
     "codes": [
-        {"code": "101-ARR6-50418", "distance_m": 14,
-         "url": "https://adiresy.mg/101-ARR6-50418", "is_verified": False},
+        {
+            "code": "101-ARR6-50418",
+            "distance_m": 14,
+            "url": "https://adiresy.mg/101-ARR6-50418",
+            "is_verified": False,
+        },
     ],
+    "pick_url": "https://adiresy.mg/pick?near=-18.920000,47.530000&r=150",
 }
 RESOLVE = {
-    "interpreted": {"place_text": "lycee andohalo", "relation": "near", "area": None},
-    "ambiguous": False, "candidates": [CANDIDATE],
-    "attribution": "Données © contributeurs OpenStreetMap",
+    "interpreted": {
+        "place_text": "lycee andohalo",
+        "relation": "near",
+        "stated_distance_m": None,
+        "relation_distance_m": 150,
+        "area": None,
+        "area_candidates": [],
+        "found_in_area": True,
+    },
+    "ambiguous": False,
+    "candidates": [CANDIDATE],
+    "attribution": OSM,
+}
+QUESTION = {
+    "text_fr": "Lequel est-ce : 1) Eglise FJKM (Fokontany Isotry) ; 2) Eglise FJKM "
+    "(Fokontany Andohalo) ?",
+    "text_mg": "Iza amin'ireto…",
+    "mg_is_draft": True,
+    "options": [
+        {
+            "candidate": 0,
+            "name": "Eglise FJKM",
+            "hint_fr": "Fokontany Isotry",
+            "hint_mg": "Fokontany Isotry",
+        }
+    ],
 }
 ADDRESS = {
-    "canonical_code": "101-ARR6-50418", "fokontany_name": "Andohalo",
-    "commune_name": "6e Arrondissement", "district_name": "Antananarivo-Renivohitra",
-    "region_name": "Analamanga", "latitude": -18.92, "longitude": 47.53, "is_verified": True,
+    "canonical_code": "101-ARR6-50418",
+    "fokontany_name": "Andohalo",
+    "commune_name": "6e Arrondissement",
+    "district_name": "Antananarivo-Renivohitra",
+    "region_name": "Analamanga",
+    "latitude": -18.92,
+    "longitude": 47.53,
+    "is_verified": True,
 }
 LANDMARKS = {
     "summary_fr": "Près du Lycée Andohalo (47 m au sud), Fokontany Andohalo",
-    "items": [{"name": "Lycée Andohalo", "class_label": "Lycée", "distance_m": 47,
-               "bearing": "sud", "relation": "near", "lat": 0, "lng": 0}],
+    "items": [
+        {
+            "name": "Lycée Andohalo",
+            "class_label": "Lycée",
+            "distance_m": 47,
+            "bearing": "sud",
+            "relation": "near",
+            "lat": 0,
+            "lng": 0,
+            "named": True,
+        }
+    ],
     "areas": [{"level": "fokontany", "name": "Andohalo", "pcode": "MG11101006001"}],
-    "attribution": "Données © contributeurs OpenStreetMap",
+    "road": None,
+    "attribution": OSM,
+}
+ROAD = {"class": "local", "label": "Petite rue", "name": None, "distance_m": 9.6}
+HAZARDS = {
+    "flood": {"level": 2, "label_fr": "moyen", "label_mg": "antonony"},
+    "landslide": {"level": 0, "label_fr": "nul", "label_mg": "tsy misy"},
+    "scale": "0 (nul) à 4 (très élevé)",
+    "level_of": "fokontany",
+    "note_fr": "Niveau du Fokontany entier (BNGRC), pas du bâtiment.",
+    "source": "BNGRC",
+}
+CONTEXT = {
+    "admin": ADMIN,
+    "road": ROAD,
+    "hazards": HAZARDS,
+    "attribution": [OSM],
+    "sentence_fr": "Fokontany Andohalo, 47 m au sud du Lycée Andohalo, sur une petite rue",
 }
 
 
@@ -71,7 +146,8 @@ class FakeAPI:
 @pytest.fixture
 def api(monkeypatch):
     fake = FakeAPI()
-    monkeypatch.setattr(srv, "api_transport", httpx.MockTransport(fake.handler))
+    monkeypatch.setattr(common, "api_transport", httpx.MockTransport(fake.handler))
+    resources._cache.clear()
     return fake
 
 
@@ -103,213 +179,637 @@ def error_text(res: dict) -> str:
 
 # ── Discovery ────────────────────────────────────────────────────────────────
 
+READ_TOOLS = {
+    "resolve_code",
+    "describe_address",
+    "locate_point",
+    "find_landmark",
+    "zone_around",
+    "search",
+    "describe_area",
+    "read_resource",
+}
 
-def test_tools_are_read_only_with_output_schemas(client):
-    tools = rpc(client, "tools/list", {})["tools"]
-    assert {t["name"] for t in tools} == {
-        "find_place", "addresses_near", "get_address", "describe_location",
+
+def test_tools_and_their_hints(client):
+    tools = {t["name"]: t for t in rpc(client, "tools/list", {})["tools"]}
+    assert set(tools) == READ_TOOLS | {"send_feedback"}
+    for name in READ_TOOLS:
+        hints = tools[name]["annotations"]
+        assert (hints["readOnlyHint"], hints["idempotentHint"], hints["openWorldHint"]) == (
+            True,
+            True,
+            False,
+        )
+    feedback = tools["send_feedback"]["annotations"]
+    assert feedback["readOnlyHint"] is False and feedback["destructiveHint"] is False
+    for name in READ_TOOLS - {"read_resource"}:
+        assert tools[name]["outputSchema"]["type"] == "object"
+
+
+def test_initialize_sends_the_flow_and_the_rules(client):
+    res = rpc(
+        client,
+        "initialize",
+        {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": {"name": "test", "version": "0"},
+        },
+    )
+    text = res["instructions"]
+    assert "Never pick a house from words" in text
+    assert "never make one up" in text and "Fokontany" in text
+    assert "—" not in text
+
+
+def test_resources_are_listed(client):
+    uris = {r["uri"] for r in rpc(client, "resources/list", {})["resources"]}
+    assert uris == {
+        "adiresy://code-format",
+        "adiresy://admin-hierarchy",
+        "adiresy://landmark-classes",
     }
-    for tool in tools:
-        hints = {k: tool["annotations"].get(k)
-                 for k in ("readOnlyHint", "idempotentHint", "openWorldHint")}
-        assert hints == {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False}
-        assert tool["outputSchema"]["type"] == "object"
-
-
-def test_initialize_sends_the_instructions(client):
-    res = rpc(client, "initialize", {
-        "protocolVersion": "2025-06-18", "capabilities": {},
-        "clientInfo": {"name": "test", "version": "0"},
-    })
-    assert "Never invent a code" in res["instructions"]
-    assert "Fokontany" in res["instructions"]
+    templates = rpc(client, "resources/templates/list", {})["resourceTemplates"]
+    assert [t["uriTemplate"] for t in templates] == ["adiresy://code-format/{district}"]
 
 
 # ── Keys ─────────────────────────────────────────────────────────────────────
 
 
 def test_no_key_is_an_error_with_the_key_page(client, api):
-    text = error_text(call(client, "get_address", {"code": "101-ARR6-50418"}, headers={}))
+    text = error_text(call(client, "resolve_code", {"code": "101-ARR6-50418"}, headers={}))
     assert "https://adiresy.mg/dashboard/keys/new" in text
     assert api.requests == []
 
 
-@pytest.mark.parametrize("headers", [
-    {"X-Adiresy-Key": "k-123"},
-    {"Authorization": "Bearer k-123"},
-])
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"X-Adiresy-Key": "k-123"},
+        {"Authorization": "Bearer k-123"},
+    ],
+)
 def test_key_is_forwarded_with_the_client_header(client, api, headers):
-    api.on("/addresses/101-ARR6-50418/", {**ADDRESS, "landmarks": LANDMARKS})
-    res = call(client, "get_address", {"code": "101-ARR6-50418"}, headers=headers)
+    api.on("/addresses/101-ARR6-50418/", {**ADDRESS, "landmarks": LANDMARKS, "context": CONTEXT})
+    res = call(client, "resolve_code", {"code": "101-ARR6-50418"}, headers=headers)
     assert not res.get("isError")
     sent = api.requests[0].headers
     assert sent["X-Adiresy-Key"] == "k-123"
     assert sent["X-Adiresy-Client"] == "mcp"
 
 
+class _NoHeaders:
+    headers = None
+
+
+@pytest.mark.parametrize(("service_key", "expected"), [("k-local", "k-local"), (None, None)])
+def test_stdio_uses_the_environment_key(service_key, expected):
+    settings = Settings(api_url="http://api.test", service_key=service_key)
+    if expected:
+        assert srv._key(_NoHeaders(), settings) == expected
+    else:
+        with pytest.raises(Exception, match="ADIRESY_API_KEY"):
+            srv._key(_NoHeaders(), settings)
+
+
 # ── Input validation: no API call, no quota spent ────────────────────────────
 
 
-@pytest.mark.parametrize(("tool", "args", "says"), [
-    ("find_place", {"query": "a"}, "at least 2"),
-    ("find_place", {"query": "x" * 121}, "120"),
-    ("find_place", {"query": "lycée", "max_candidates": 11}, "max_candidates"),
-    ("find_place", {"query": "lycée", "max_candidates": 0}, "max_candidates"),
-    ("find_place", {"query": "lycée", "near_lat": -18.9}, "lat and lng"),
-    ("addresses_near", {"lat": -18.9, "lng": 47.5, "radius_m": 501}, "radius_m"),
-    ("addresses_near", {"lat": -18.9, "lng": 47.5, "limit": 21}, "limit"),
-    ("addresses_near", {"lat": 100, "lng": 47.5}, "-90..90"),
-    ("describe_location", {"lat": -18.9, "lng": 200}, "-180..180"),
-    ("get_address", {"code": "Analakely"}, "101-ARR6-50418"),
-    ("get_address", {"code": "101-ARR6-504"}, "101-ARR6-50418"),
-])
+@pytest.mark.parametrize(
+    ("tool", "args", "says"),
+    [
+        ("find_landmark", {"query": "a"}, "at least 2"),
+        ("find_landmark", {"query": "x" * 121}, "120"),
+        ("find_landmark", {"query": "lycée", "max_candidates": 11}, "max_candidates"),
+        ("find_landmark", {"query": "lycée", "near_lat": -18.9}, "lat and lng"),
+        ("zone_around", {"lat": -18.9, "lng": 47.5, "radius_m": 501}, "radius_m"),
+        ("zone_around", {"lat": -18.9, "lng": 47.5, "relation": "inside"}, "relation"),
+        ("zone_around", {"lat": -18.9, "lng": 47.5, "distance_m": 5000}, "distance_m"),
+        ("locate_point", {"lat": 100, "lng": 47.5}, "-90..90"),
+        ("resolve_code", {"code": "Analakely"}, "101-ARR6-50418"),
+        ("describe_address", {"code": "101-ARR6-504"}, "101-ARR6-50418"),
+        ("describe_area", {"area": "Analakely"}, "pcode"),
+        ("search", {"query": "x", "limit": 3}, "at least 2"),
+        ("search", {"query": "pharmacie", "limit": 21}, "limit"),
+        ("send_feedback", {"kind": "alias", "text": "Tsena Be"}, "target is required"),
+        ("send_feedback", {"kind": "alias", "landmark_id": "x"}, "text is required"),
+        (
+            "send_feedback",
+            {"kind": "missing_landmark", "name": "Arrêt", "class_key": "amenity/taxi"},
+            "lat and lng",
+        ),
+        (
+            "send_feedback",
+            {"kind": "wrong_place", "osm_type": "node", "osm_id": 1},
+            "note is required",
+        ),
+    ],
+)
 def test_bad_input_never_reaches_the_api(client, api, tool, args, says):
     assert says in error_text(call(client, tool, args))
     assert api.requests == []
 
 
-# ── find_place ───────────────────────────────────────────────────────────────
+# ── Error mapping ────────────────────────────────────────────────────────────
 
 
-def test_find_place_returns_candidates_with_links(client, api):
+@pytest.mark.parametrize(
+    ("status", "body", "says"),
+    [
+        (401, {"status": "error"}, "refused this key"),
+        (403, {"status": "error"}, "/dashboard/keys/new"),
+        (
+            429,
+            {"status": "error", "code": "RATE_LIMITED", "reason": "area_limit"},
+            "too many different areas",
+        ),
+        (429, {"status": "error"}, "hourly quota"),
+        (400, {"status": "error", "message": "q est trop long."}, "q est trop long."),
+        (500, {"status": "error"}, "unavailable"),
+    ],
+)
+def test_api_errors_become_tool_errors(client, api, status, body, says):
+    api.on("/landmarks/resolve/", status=status, body=body)
+    assert says in error_text(call(client, "find_landmark", {"query": "lycée"}))
+
+
+def test_unknown_code_is_an_error(client, api):
+    assert "Not found" in error_text(call(client, "resolve_code", {"code": "101-ARR6-99999"}))
+
+
+# ── find_landmark ────────────────────────────────────────────────────────────
+
+
+def test_find_landmark_returns_chains_codes_and_pick_links(client, api):
     api.on("/landmarks/resolve/", RESOLVE)
-    res = call(client, "find_place", {
-        "query": "akaikin'ny lycée Andohalo", "max_candidates": 3,
-        "near_lat": -18.9, "near_lng": 47.5,
-    })
+    res = call(
+        client,
+        "find_landmark",
+        {
+            "query": "akaikin'ny lycée Andohalo",
+            "max_candidates": 3,
+            "near_lat": -18.9,
+            "near_lng": 47.5,
+        },
+    )
     assert api.params() == {
-        "q": "akaikin'ny lycée Andohalo", "candidates": "3", "near": "-18.9,47.5",
+        "q": "akaikin'ny lycée Andohalo",
+        "candidates": "3",
+        "near": "-18.9,47.5",
     }
     out = res["structuredContent"]
     cand = out["candidates"][0]
-    assert cand["codes"][0]["url"] == "https://adiresy.mg/101-ARR6-50418"
-    assert cand["map_url"].startswith("https://adiresy.mg/map?near=-18.92,47.53&name=")
-    assert out["interpreted"]["relation"] == "near"
+    assert cand["admin"]["fokontany"] == {"name": "Andohalo", "pcode": "MG11101006001"}
+    assert cand["admin"]["boundary_version"].startswith("cod-ab-mdg")
+    assert cand["pick_url"].startswith("https://adiresy.mg/pick?near=")
+    assert out["interpreted"]["relation_distance_m"] == 150
     text = res["content"][0]["text"]
-    assert "101-ARR6-50418" in text and "Ambiguous" not in text
+    assert "Fokontany Andohalo, Commune 6e Arrondissement" in text and "Ambiguous" not in text
 
 
-@pytest.mark.parametrize(("data", "says"), [
-    ({**RESOLVE, "ambiguous": True}, "ask the person which"),
-    ({**RESOLVE, "candidates": [], "hint": "add_area"}, "Fokontany, Commune or town"),
-    ({**RESOLVE, "candidates": [], "hint": "rephrase"}, "another landmark"),
-])
-def test_find_place_text_guides_the_model(client, api, data, says):
-    api.on("/landmarks/resolve/", data)
-    assert says in call(client, "find_place", {"query": "lycée"})["content"][0]["text"]
+def test_find_landmark_relays_the_question(client, api):
+    two = [{**CANDIDATE, "name": "Eglise FJKM"}, {**CANDIDATE, "name": "Eglise FJKM", "lat": -18.0}]
+    api.on(
+        "/landmarks/resolve/",
+        {**RESOLVE, "ambiguous": True, "candidates": two, "question": QUESTION},
+    )
+    res = call(client, "find_landmark", {"query": "église FJKM"})
+    assert res["structuredContent"]["question"]["text_fr"] == QUESTION["text_fr"]
+    assert f"Ask the person: {QUESTION['text_fr']}" in res["content"][0]["text"]
 
 
-@pytest.mark.parametrize(("area", "within"), [
-    ("mg11101006", "MG11101006"),
-    # Names go to the API as they are: it reads towns first (« Antsirabe »),
-    # then the one unit with that exact name.
-    ("Antsirabe", "Antsirabe"),
-    ("Tana", "Tana"),
-])
+def test_find_landmark_lists_namesake_areas(client, api):
+    areas = [
+        {
+            "level": "fokontany",
+            "name": "Ambohimanarina",
+            "pcodes": ["MG72711430007"],
+            "commune": {"name": "Maroambihy", "pcode": "MG72711430"},
+        },
+        {
+            "level": "fokontany",
+            "name": "Ambohimanarina",
+            "pcodes": ["MG11106371018"],
+            "commune": {"name": "Ambohitrolomahitsy", "pcode": "MG11106371"},
+        },
+    ]
+    interpreted = {
+        **RESOLVE["interpreted"],
+        "area_candidates": areas,
+        "found_in_area": False,
+        "area": {"level": "fokontany", "name": "Ambohimanarina", "pcode": "MG72711430007"},
+    }
+    api.on("/landmarks/resolve/", {**RESOLVE, "interpreted": interpreted, "hint": "not_in_area"})
+    text = call(client, "find_landmark", {"query": "Ambohimanarina, église FJKM"})["content"][0][
+        "text"
+    ]
+    assert "Fokontany Ambohimanarina (Commune Maroambihy)" in text
+    assert "Ask the person for another landmark" in text
+    assert "Lycée Andohalo" not in text  # candidates from elsewhere are not offered
+
+
+@pytest.mark.parametrize(
+    ("area", "within"),
+    [
+        ("mg11101006", "MG11101006"),
+        ("Antsirabe", "Antsirabe"),
+        ("Tana", "Tana"),
+    ],
+)
 def test_area_becomes_a_strict_within(client, api, area, within):
     api.on("/landmarks/resolve/", RESOLVE)
-    call(client, "find_place", {"query": "lycée", "area": area})
-    params = api.params()
-    assert params.get("within") == within and params["q"] == "lycée"
+    call(client, "find_landmark", {"query": "lycée", "area": area})
+    assert api.params().get("within") == within
     assert [r.url.path for r in api.requests] == ["/api/v1/landmarks/resolve/"]
 
 
 def test_area_naming_several_places_is_relayed(client, api):
-    api.on("/landmarks/resolve/", status=400, body={
-        "status": "error", "code": "INVALID_PARAMS", "field": "within",
-        "message": "Plusieurs zones s'appellent « Alarobia » : Commune Alarobia "
-                   "(Antananarivo-Avaradrano, MG11102010); Fokontany Alarobia "
-                   "(Ambodimanga, MG31301001002). Précisez le pcode.",
-    })
-    text = error_text(call(client, "find_place", {"query": "CENI", "area": "Alarobia"}))
+    api.on(
+        "/landmarks/resolve/",
+        status=400,
+        body={
+            "status": "error",
+            "code": "INVALID_PARAMS",
+            "field": "within",
+            "message": "Plusieurs zones s'appellent « Alarobia » : Commune Alarobia "
+            "(Antananarivo-Avaradrano, MG11102010). Précisez le pcode.",
+        },
+    )
+    text = error_text(call(client, "find_landmark", {"query": "CENI", "area": "Alarobia"}))
     assert "Commune Alarobia (Antananarivo-Avaradrano, MG11102010)" in text
     assert "pass its pcode as area" in text
 
 
-def test_area_the_api_does_not_know_is_a_tool_error(client, api):
-    api.on("/landmarks/resolve/", status=400, body={
-        "status": "error", "code": "INVALID_PARAMS", "field": "within",
-        "message": "Aucune zone ne s'appelle « Xyz ».",
-    })
-    text = error_text(call(client, "find_place", {"query": "CENI", "area": "Xyz"}))
-    assert "Aucune zone" in text and "pass its pcode as area" in text
+# ── zone_around, locate_point, resolve_code, describe_address ────────────────
 
 
-# ── Error mapping ────────────────────────────────────────────────────────────
-
-
-@pytest.mark.parametrize(("status", "body", "says"), [
-    (401, {"status": "error"}, "refused this key"),
-    (403, {"status": "error"}, "/dashboard/keys/new"),
-    (429, {"status": "error", "code": "RATE_LIMITED", "reason": "area_limit"},
-     "too many different areas"),
-    (429, {"status": "error"}, "hourly quota"),
-    (400, {"status": "error", "message": "q est trop long."}, "q est trop long."),
-    (500, {"status": "error"}, "unavailable"),
-])
-def test_api_errors_become_tool_errors(client, api, status, body, says):
-    api.on("/landmarks/resolve/", status=status, body=body)
-    assert says in error_text(call(client, "find_place", {"query": "lycée"}))
-
-
-def test_unknown_code_is_an_error(client, api):
-    assert "Not found" in error_text(call(client, "get_address", {"code": "101-ARR6-99999"}))
-
-
-# ── addresses_near, get_address, describe_location ───────────────────────────
-
-
-def test_addresses_near_lists_codes(client, api):
-    row = {**ADDRESS, "distance_m": 0}
-    second = {**row, "canonical_code": "101-ARR6-50422", "distance_m": 30.6}
-    api.on("/addresses/reverse/", {**row, "candidates": [row, second]})
-    res = call(client, "addresses_near", {"lat": -18.92, "lng": 47.53, "limit": 2})
-    assert api.params() == {"lat": "-18.92", "lng": "47.53", "radius": "150", "limit": "2"}
-    codes = res["structuredContent"]["codes"]
-    assert [c["code"] for c in codes] == ["101-ARR6-50418", "101-ARR6-50422"]
-    assert codes[1]["url"] == "https://adiresy.mg/101-ARR6-50422"
-    assert codes[1]["distance_m"] == 31  # whole metres, the API measures to the edge
-
-
-def test_addresses_near_without_buildings_is_empty(client, api):
-    api.on("/addresses/reverse/", status=404, body={"status": "error", "message": "Aucune"})
-    res = call(client, "addresses_near", {"lat": -18.92, "lng": 47.53, "radius_m": 50})
-    assert res["structuredContent"] == {"codes": []}
-    assert "No building within 50 m" in res["content"][0]["text"]
-
-
-def test_get_address_reads_a_link(client, api):
-    api.on("/addresses/101-ARR6-50418/", {**ADDRESS, "landmarks": LANDMARKS})
-    res = call(client, "get_address", {"code": "https://adiresy.mg/101-arr6-50418"})
-    assert api.params() == {"include": "landmarks"}
+def test_zone_around_gives_the_pick_link(client, api):
+    api.on(
+        "/landmarks/zone/",
+        {
+            "center": {"lat": -18.92, "lng": 47.53},
+            "radius_m": 70,
+            "relation": "behind",
+            "admin": ADMIN,
+            "buildings_in_zone": 34,
+            "truncated": True,
+            "codes": CANDIDATE["codes"],
+            "verified_codes": [],
+            "pick_url": "https://adiresy.mg/pick?near=-18.920000,47.530000&r=70",
+            "note_fr": "…",
+            "attribution": [OSM],
+        },
+    )
+    res = call(client, "zone_around", {"lat": -18.92, "lng": 47.53, "relation": "behind"})
+    assert api.params() == {"lat": "-18.92", "lng": "47.53", "relation": "behind"}
     out = res["structuredContent"]
-    assert out["landmark_sentence"].startswith("Près du Lycée Andohalo")
+    assert out["radius_m"] == 70 and out["truncated"] is True
+    assert "34 buildings within 70 m" in res["content"][0]["text"]
+    assert "pick theirs: https://adiresy.mg/pick?near=" in res["content"][0]["text"]
+
+
+def test_locate_point(client, api):
+    api.on(
+        "/locate/",
+        {
+            "point": {"lat": -18.92, "lng": 47.53},
+            "admin": ADMIN,
+            "in_madagascar": True,
+            "codes": [
+                {
+                    "code": "101-ARR6-50418",
+                    "url": "https://adiresy.mg/101-ARR6-50418",
+                    "distance_m": 0.4,
+                    "is_verified": False,
+                    "inside": True,
+                }
+            ],
+            "landmarks": LANDMARKS,
+            "road": ROAD,
+            "hazards": HAZARDS,
+            "attribution": [OSM],
+        },
+    )
+    res = call(client, "locate_point", {"lat": -18.92, "lng": 47.53})
+    out = res["structuredContent"]
+    assert out["codes"][0]["distance_m"] == 0
+    assert out["road"] == {"tier": "local", "label": "Petite rue", "name": None, "distance_m": 10}
+    assert out["hazards"]["flood"] == {"level": 2, "label_fr": "moyen"}
+    text = res["content"][0]["text"]
+    assert "Fokontany-wide, not this building" in text and "Road: Petite rue." in text
+
+
+def test_locate_point_outside_madagascar(client, api):
+    api.on(
+        "/locate/",
+        {
+            "admin": {"boundary_version": "v"},
+            "in_madagascar": False,
+            "codes": [],
+            "landmarks": {},
+            "road": None,
+            "hazards": None,
+            "attribution": [],
+        },
+    )
+    res = call(client, "locate_point", {"lat": 0, "lng": 0})
+    assert "outside Madagascar" in res["content"][0]["text"]
+
+
+def test_resolve_code_reads_a_link_and_the_context(client, api):
+    api.on("/addresses/101-ARR6-50418/", {**ADDRESS, "landmarks": LANDMARKS, "context": CONTEXT})
+    res = call(client, "resolve_code", {"code": "https://adiresy.mg/101-arr6-50418"})
+    assert api.params() == {"include": "landmarks,context"}
+    out = res["structuredContent"]
+    assert out["admin"]["commune"]["pcode"] == "MG11101006"
+    assert out["sentence_fr"].endswith("sur une petite rue")
     assert out["url"] == "https://adiresy.mg/101-ARR6-50418"
     text = res["content"][0]["text"]
-    assert "Fokontany Andohalo, Commune 6e Arrondissement" in text and "Verified" in text
+    assert text.startswith("101-ARR6-50418: Fokontany Andohalo, Commune 6e Arrondissement")
+    assert "Verified" in text and "BNGRC" in text
 
 
-def test_describe_location(client, api):
-    api.on("/landmarks/describe/", LANDMARKS)
-    res = call(client, "describe_location", {"lat": -18.92, "lng": 47.53})
+def test_describe_address_marks_malagasy_as_draft(client, api):
+    api.on(
+        "/addresses/101-ARR6-50418/describe/",
+        {
+            "code": "101-ARR6-50418",
+            "url": "https://adiresy.mg/101-ARR6-50418",
+            "sentence": "Fokontany Andohalo, 47 metatra atsimo amin'ny Lycée Andohalo",
+            "lang": "mg",
+            "draft": True,
+            "relation": "distance",
+            "admin": ADMIN,
+            "attribution": [OSM],
+        },
+    )
+    res = call(client, "describe_address", {"code": "101-ARR6-50418", "lang": "mg"})
+    assert api.params() == {"lang": "mg"}
+    assert res["structuredContent"]["draft"] is True
+    assert "draft" in res["content"][0]["text"]
+
+
+# ── search, describe_area ────────────────────────────────────────────────────
+
+
+PLACES = {
+    "intent": {
+        "activity_keys": ["amenity/pharmacy"],
+        "group": None,
+        "label": "Pharmacies près de l'église",
+        "place": None,
+        "near_me": False,
+    },
+    "results": [
+        {
+            "kind": "poi",
+            "name": "Pharmacie Iarivo",
+            "activity_label": "Pharmacie",
+            "lat": -18.9,
+            "lng": 47.52,
+            "distance_m": 120.2,
+            "fokontany": "Analakely",
+            "commune": "1er Arrondissement",
+            "address_code": "101-1ERA-25150",
+        }
+    ],
+    "total": 1,
+    "page": 1,
+    "page_size": 8,
+    "scope": "near",
+    "anchor": {
+        "text": "eglise fjkm",
+        "relation": "near",
+        "radius_m": 500,
+        "found_in_area": True,
+        "ambiguous": True,
+        "landmark": {"name": "Eglise FJKM Isotry"},
+        "alternatives": [],
+        "question": QUESTION,
+        "area_pcode": None,
+    },
+}
+
+
+def test_search_by_activity_near_a_landmark(client, api):
+    api.on("/search/places/", PLACES)
+    res = call(client, "search", {"query": "pharmacie près de l'église FJKM"})
+    assert [r.url.path for r in api.requests] == ["/api/v1/search/places/"]
     out = res["structuredContent"]
-    assert out["landmarks"][0] == {
-        "name": "Lycée Andohalo", "class_label": "Lycée", "distance_m": 47,
-        "bearing": "sud", "relation": "near",
+    assert out["anchor"]["landmark"] == "Eglise FJKM Isotry"
+    assert out["hits"][0] == {
+        "kind": "place",
+        "name": "Pharmacie Iarivo",
+        "detail": "Pharmacie · Analakely, 1er Arrondissement",
+        "lat": -18.9,
+        "lng": 47.52,
+        "distance_m": 120,
+        "code": "101-1ERA-25150",
+        "url": "https://adiresy.mg/101-1ERA-25150",
+        "level": None,
+        "pcode": None,
     }
-    assert res["content"][0]["text"] == LANDMARKS["summary_fr"]
-    json.dumps(out)  # serialisable as sent
+    text = res["content"][0]["text"]
+    assert "Around Eglise FJKM Isotry." in text and "check with the person" in text
 
 
-class _NoHeaders:
-    headers = None
+def test_search_by_name_falls_back_to_autocomplete(client, api):
+    api.on("/search/places/", {"intent": None, "results": [], "total": 0, "scope": "all"})
+    api.on(
+        "/search/autocomplete/",
+        {
+            "regions": [],
+            "districts": [],
+            "communes": [],
+            "listings": [],
+            "others": [],
+            "fokontany": [
+                {
+                    "type": "fokontany",
+                    "name": "Andohalo",
+                    "pcode": "MG11101006001",
+                    "commune": "6e Arrondissement",
+                    "district": "Antananarivo-Renivohitra",
+                    "centroid": [47.53, -18.92],
+                }
+            ],
+            "addresses": [
+                {
+                    "type": "address",
+                    "code": "101-ARR6-50418",
+                    "fokontany": "Andohalo",
+                    "commune": "6e Arrondissement",
+                    "lat": -18.92,
+                    "lng": 47.53,
+                }
+            ],
+        },
+    )
+    res = call(client, "search", {"query": "andohalo"})
+    hits = res["structuredContent"]["hits"]
+    assert [h["kind"] for h in hits] == ["code", "area"]
+    assert hits[1]["lat"] == -18.92 and hits[1]["pcode"] == "MG11101006001"
+    assert "Fokontany Andohalo (MG11101006001)" in res["content"][0]["text"]
 
 
-@pytest.mark.parametrize(("stdio_key", "expected"), [("k-local", "k-local"), (None, None)])
-def test_stdio_uses_the_environment_key(stdio_key, expected):
-    settings = Settings(api_url="http://api.test", stdio_key=stdio_key)
-    if expected:
-        assert srv._key(_NoHeaders(), settings) == expected
-    else:
-        with pytest.raises(srv.ToolError, match="ADIRESY_API_KEY"):
-            srv._key(_NoHeaders(), settings)
+def test_search_anchor_not_found(client, api):
+    api.on(
+        "/search/places/",
+        {
+            **PLACES,
+            "results": [],
+            "total": 0,
+            "anchor": {
+                **PLACES["anchor"],
+                "landmark": None,
+                "found_in_area": False,
+                "question": None,
+            },
+        },
+    )
+    text = call(client, "search", {"query": "pharmacie près du temple"})["content"][0]["text"]
+    assert "No landmark « eglise fjkm » found" in text
+
+
+def test_describe_area(client, api):
+    api.on(
+        "/geo/areas/MG11101006/describe/",
+        {
+            "level": "commune",
+            "name": "6e Arrondissement",
+            "pcode": "MG11101006",
+            "admin": {**ADMIN, "fokontany": None},
+            "counts": {"fokontany": 22},
+            "buildings": 40000,
+            "population": {"year": 2022, "value": 150000},
+            "hazards": {"fokontany_flood_high": 3},
+            "roads": [{"class": "local", "label": "Petite rue"}],
+            "landmarks": [{"name": "Lycée Andohalo"}],
+            "attribution": [OSM],
+        },
+    )
+    res = call(client, "describe_area", {"area": "mg11101006"})
+    out = res["structuredContent"]
+    assert out["roads"] == ["Petite rue"] and out["counts"] == {"fokontany": 22}
+    text = res["content"][0]["text"]
+    assert text.startswith("Commune 6e Arrondissement (MG11101006).")
+    assert "40000 buildings, 150000 people (2022), 22 fokontany." in text
+
+
+# ── send_feedback ────────────────────────────────────────────────────────────
+
+
+def test_send_feedback_posts_one_record(client, api):
+    api.on(
+        "/landmarks/feedback/",
+        {"kind": "alias", "id": "a1", "status": "pending", "message_fr": "Merci"},
+    )
+    res = call(
+        client,
+        "send_feedback",
+        {"kind": "alias", "text": "Tsena Be", "language": "mg", "osm_type": "node", "osm_id": 42},
+    )
+    request = api.requests[0]
+    assert request.method == "POST"
+    assert json.loads(request.content) == {
+        "kind": "alias",
+        "language": "mg",
+        "text": "Tsena Be",
+        "target": {"osm_type": "node", "osm_id": 42},
+    }
+    assert res["structuredContent"]["status"] == "pending"
+    assert "reviews it" in res["content"][0]["text"]
+
+
+def test_feedback_daily_limit_is_relayed(client, api):
+    api.on(
+        "/landmarks/feedback/",
+        status=429,
+        body={
+            "status": "error",
+            "code": "daily_limit",
+            "message": "Cette clé a envoyé assez de retours pour aujourd'hui.",
+        },
+    )
+    text = error_text(
+        call(client, "send_feedback", {"kind": "wrong_place", "landmark_id": "x", "note": "Fermé"})
+    )
+    assert "assez de retours" in text
+
+
+# ── Resources ────────────────────────────────────────────────────────────────
+
+
+REGIONS = {"count": 1, "next": None, "results": [{"name": "Analamanga", "pcode": "MG11"}]}
+DISTRICTS = {
+    "count": 1,
+    "next": None,
+    "results": [
+        {
+            "name": "Antananarivo-Renivohitra",
+            "pcode": "MG11101",
+            "short_code": "101",
+            "region_pcode": "MG11",
+        }
+    ],
+}
+COMMUNES = {
+    "count": 1,
+    "next": None,
+    "results": [{"name": "6e Arrondissement", "pcode": "MG11101006", "short_code": "ARR6"}],
+}
+
+
+def test_read_resource_tool_uses_the_callers_key(client, api):
+    api.on("/geo/regions/", REGIONS)
+    api.on("/geo/districts/", DISTRICTS)
+    res = call(client, "read_resource", {"uri": "adiresy://admin-hierarchy"})
+    body = json.loads(res["content"][0]["text"])
+    assert body["regions"][0]["districts"][0] == {
+        "name": "Antananarivo-Renivohitra",
+        "pcode": "MG11101",
+        "code": "101",
+    }
+    assert api.requests[0].headers["X-Adiresy-Key"] == "k-123"
+
+
+def test_district_abbreviations_by_code_or_pcode(client, api):
+    api.on("/geo/districts/", DISTRICTS)
+    api.on("/geo/communes/", COMMUNES)
+    res = call(client, "read_resource", {"uri": "adiresy://code-format/101"})
+    body = json.loads(res["content"][0]["text"])
+    assert body == {
+        "district": "MG11101",
+        "communes": [{"abbreviation": "ARR6", "name": "6e Arrondissement", "pcode": "MG11101006"}],
+    }
+    assert api.params()["district"] == "MG11101"
+
+
+def test_code_format_needs_no_api(client, api):
+    text = call(client, "read_resource", {"uri": "adiresy://code-format"})["content"][0]["text"]
+    assert "never changes" in text and api.requests == []
+    assert "Unknown resource" in error_text(call(client, "read_resource", {"uri": "adiresy://x"}))
+
+
+def test_resource_reads_with_the_servers_own_key(api):
+    api.on("/landmarks/classes/", [{"key": "amenity/marketplace", "label": "Marché"}])
+    settings = Settings(api_url="http://api.test", allowed_hosts=["testserver"], service_key="own")
+    with TestClient(srv.build_app(settings)) as c:
+        res = rpc(c, "resources/read", {"uri": "adiresy://landmark-classes"})
+    assert "Marché" in res["contents"][0]["text"]
+    assert api.requests[0].headers["X-Adiresy-Key"] == "own"
+
+
+def test_resource_without_a_server_key_points_to_the_tool(client, api):
+    response = client.post(
+        "/mcp",
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "resources/read",
+            "params": {"uri": "adiresy://admin-hierarchy"},
+        },
+        headers={"Accept": "application/json, text/event-stream"},
+    )
+    assert "read_resource" in response.text

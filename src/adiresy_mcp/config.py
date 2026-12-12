@@ -18,7 +18,7 @@ DEFAULT_TIMEOUT_S = 10.0
 # forwards the public host; local runs use loopback.
 DEFAULT_ALLOWED_HOSTS = "adiresy.mg,www.adiresy.mg,localhost:*,127.0.0.1:*"
 
-# Input bounds: the API's documented maxima (resolve, reverse).
+# Input bounds: the API's documented maxima (resolve, reverse, zone).
 QUERY_MIN_CHARS = 2
 QUERY_MAX_CHARS = 120
 AREA_MAX_CHARS = 80
@@ -28,6 +28,14 @@ RADIUS_MAX_M = 500
 DEFAULT_RADIUS_M = 150
 LIMIT_MAX = 20
 DEFAULT_LIMIT = 5
+SEARCH_LIMIT_MAX = 20
+DEFAULT_SEARCH_LIMIT = 8
+DISTANCE_MAX_M = 2000
+FEEDBACK_TEXT_MAX = 160
+FEEDBACK_NOTE_MAX = 400
+# Reference data (Regions, Districts, Commune abbreviations, landmark
+# classes) changes with a boundary release: one read an hour is plenty.
+RESOURCE_TTL_S = 3600
 
 
 def _hosts(value: str) -> list[str]:
@@ -42,9 +50,10 @@ class Settings:
     port: int = DEFAULT_PORT
     timeout_s: float = DEFAULT_TIMEOUT_S
     allowed_hosts: list[str] = field(default_factory=lambda: _hosts(DEFAULT_ALLOWED_HOSTS))
-    # Only for `adiresy-mcp --stdio`: one local user, one key. Over HTTP each
-    # caller sends its own key and this stays unused.
-    stdio_key: str | None = None
+    # The server's own key (ADIRESY_API_KEY): every call over stdio, and
+    # the reference resources over HTTP, which carry no caller headers. Tool
+    # calls over HTTP always use the caller's key.
+    service_key: str | None = None
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -55,5 +64,5 @@ class Settings:
             port=int(os.environ.get("MCP_PORT", DEFAULT_PORT)),
             timeout_s=float(os.environ.get("MCP_API_TIMEOUT_S", DEFAULT_TIMEOUT_S)),
             allowed_hosts=_hosts(os.environ.get("MCP_ALLOWED_HOSTS", DEFAULT_ALLOWED_HOSTS)),
-            stdio_key=(os.environ.get("ADIRESY_API_KEY") or "").strip() or None,
+            service_key=(os.environ.get("ADIRESY_API_KEY") or "").strip() or None,
         )
