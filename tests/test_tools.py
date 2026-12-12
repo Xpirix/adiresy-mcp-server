@@ -77,7 +77,7 @@ def api(monkeypatch):
 
 @pytest.fixture
 def client():
-    app = srv.build_server(SETTINGS).streamable_http_app()
+    app = srv.build_app(SETTINGS)
     with TestClient(app) as c:
         yield c
 
@@ -299,3 +299,17 @@ def test_describe_location(client, api):
     }
     assert res["content"][0]["text"] == LANDMARKS["summary_fr"]
     json.dumps(out)  # serialisable as sent
+
+
+class _NoHeaders:
+    headers = None
+
+
+@pytest.mark.parametrize(("stdio_key", "expected"), [("k-local", "k-local"), (None, None)])
+def test_stdio_uses_the_environment_key(stdio_key, expected):
+    settings = Settings(api_url="http://api.test", stdio_key=stdio_key)
+    if expected:
+        assert srv._key(_NoHeaders(), settings) == expected
+    else:
+        with pytest.raises(srv.ToolError, match="ADIRESY_API_KEY"):
+            srv._key(_NoHeaders(), settings)

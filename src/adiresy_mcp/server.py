@@ -7,13 +7,13 @@ from typing import Annotated
 from urllib.parse import quote
 
 import httpx
-from mcp.server.fastmcp import Context, FastMCP
-from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, Field
 
-from . import config, validation
+from . import __version__, config, validation
 from .client import AdiresyClient, key_from_headers, missing_key_error
 from .config import Settings
 
@@ -131,7 +131,7 @@ def metres(value) -> int | None:
 def result(model: BaseModel, text: str) -> CallToolResult:
     return CallToolResult(
         content=[TextContent(type="text", text=text)],
-        structuredContent=model.model_dump(mode="json"),
+        structured_content=model.model_dump(mode="json"),
     )
 
 
@@ -144,8 +144,9 @@ def code_url(settings: Settings, code: str) -> str:
 
 
 def _key(ctx: Context, settings: Settings) -> str:
-    request = getattr(ctx.request_context, "request", None)
-    key = key_from_headers(getattr(request, "headers", None))
+    """The caller's key from its request headers; over stdio, the one in
+    the environment (`ADIRESY_API_KEY`)."""
+    key = key_from_headers(ctx.headers) or settings.stdio_key
     if not key:
         raise missing_key_error(settings)
     return key
@@ -197,14 +198,11 @@ def _find_place_text(out: FindPlaceResult) -> str:
 # ── Server ───────────────────────────────────────────────────────────────────
 
 
-def build_server(settings: Settings | None = None) -> FastMCP:
+def build_app(settings: Settings | None = None):
+    """The Streamable HTTP app: stateless JSON responses at /mcp, answering
+    only to the allowed hosts (DNS rebinding protection)."""
     settings = settings or Settings.from_env()
-    server = FastMCP(
-        "Adiresy",
-        instructions=INSTRUCTIONS,
-        website_url=settings.site_url,
-        host=settings.host,
-        port=settings.port,
+    return build_server(settings).streamable_http_app(
         stateless_http=True,
         json_response=True,
         transport_security=TransportSecuritySettings(
@@ -212,6 +210,17 @@ def build_server(settings: Settings | None = None) -> FastMCP:
             allowed_hosts=settings.allowed_hosts,
             allowed_origins=[settings.site_url],
         ),
+        host=settings.host,
+    )
+
+
+def build_server(settings: Settings | None = None) -> MCPServer:
+    settings = settings or Settings.from_env()
+    server = MCPServer(
+        "Adiresy",
+        instructions=INSTRUCTIONS,
+        website_url=settings.site_url,
+        version=__version__,
     )
 
     def client(ctx: Context) -> AdiresyClient:

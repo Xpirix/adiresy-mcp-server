@@ -8,7 +8,7 @@ errors become `ToolError`s with a sentence the model can relay.
 from typing import Any
 
 import httpx
-from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ToolError
 
 from .config import Settings
 
@@ -35,7 +35,8 @@ def key_from_headers(headers) -> str | None:
 def missing_key_error(settings: Settings) -> ToolError:
     return ToolError(
         "No Adiresy API key. Send it as the X-Adiresy-Key header (or Authorization: "
-        f"Bearer <key>). Create one at {settings.site_url}{NEW_KEY_PATH}"
+        "Bearer <key>), or set ADIRESY_API_KEY for a local stdio run. Create one at "
+        f"{settings.site_url}{NEW_KEY_PATH}"
     )
 
 

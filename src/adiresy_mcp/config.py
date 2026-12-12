@@ -42,6 +42,9 @@ class Settings:
     port: int = DEFAULT_PORT
     timeout_s: float = DEFAULT_TIMEOUT_S
     allowed_hosts: list[str] = field(default_factory=lambda: _hosts(DEFAULT_ALLOWED_HOSTS))
+    # Only for `adiresy-mcp --stdio`: one local user, one key. Over HTTP each
+    # caller sends its own key and this stays unused.
+    stdio_key: str | None = None
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -52,4 +55,5 @@ class Settings:
             port=int(os.environ.get("MCP_PORT", DEFAULT_PORT)),
             timeout_s=float(os.environ.get("MCP_API_TIMEOUT_S", DEFAULT_TIMEOUT_S)),
             allowed_hosts=_hosts(os.environ.get("MCP_ALLOWED_HOSTS", DEFAULT_ALLOWED_HOSTS)),
+            stdio_key=(os.environ.get("ADIRESY_API_KEY") or "").strip() or None,
         )

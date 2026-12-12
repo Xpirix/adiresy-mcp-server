@@ -1,1 +1,3 @@
-"""Adiresy MCP server (spec E): four read-only tools over the public API."""
+"""Adiresy MCP server (spec E): address tools over the public API."""
+
+__version__ = "0.2.0"
