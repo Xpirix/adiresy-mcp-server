@@ -199,45 +199,34 @@ def test_find_place_text_guides_the_model(client, api, data, says):
     assert says in call(client, "find_place", {"query": "lycée"})["content"][0]["text"]
 
 
-def _geo(results_by_level: dict[str, list[dict]]):
-    return {level: {"count": len(r), "results": r} for level, r in results_by_level.items()}
-
-
-@pytest.mark.parametrize(("area", "geo", "within", "q"), [
-    ("MG11101006", {}, "MG11101006", "lycée"),
-    ("Andohalo", {"fokontany": [{"name": "Andohalo", "pcode": "MG11101006001"},
-                                {"name": "Andohalobe", "pcode": "MG23207151006"}]},
-     "MG11101006001", "lycée"),
-    # No unit has that exact name: the API reads it (towns) as a strict filter.
-    ("Tana", {}, "Tana", "lycée"),
+@pytest.mark.parametrize(("area", "within"), [
+    ("mg11101006", "MG11101006"),
+    # Names go to the API as they are: it reads towns first (« Antsirabe »),
+    # then the one unit with that exact name.
+    ("Antsirabe", "Antsirabe"),
+    ("Tana", "Tana"),
 ])
-def test_area_becomes_a_strict_within(client, api, area, geo, within, q):
-    for level, path in (("commune", "communes"), ("fokontany", "fokontany"),
-                        ("district", "districts")):
-        api.on(f"/geo/{path}/", _geo(geo).get(level, {"count": 0, "results": []}))
+def test_area_becomes_a_strict_within(client, api, area, within):
     api.on("/landmarks/resolve/", RESOLVE)
     call(client, "find_place", {"query": "lycée", "area": area})
     params = api.params()
-    assert params.get("within") == within and params["q"] == q
+    assert params.get("within") == within and params["q"] == "lycée"
+    assert [r.url.path for r in api.requests] == ["/api/v1/landmarks/resolve/"]
 
 
-def test_area_naming_several_places_is_listed(client, api):
-    api.on("/geo/communes/", {"count": 1, "results": [
-        {"name": "Alarobia", "pcode": "MG11102010", "district_name": "Antananarivo-Avaradrano"},
-    ]})
-    api.on("/geo/fokontany/", {"count": 1, "results": [
-        {"name": "Alarobia", "pcode": "MG31301001002", "commune_name": "Toamasina I"},
-    ]})
-    api.on("/geo/districts/", {"count": 0, "results": []})
+def test_area_naming_several_places_is_relayed(client, api):
+    api.on("/landmarks/resolve/", status=400, body={
+        "status": "error", "code": "INVALID_PARAMS", "field": "within",
+        "message": "Plusieurs zones s'appellent « Alarobia » : Commune Alarobia "
+                   "(Antananarivo-Avaradrano, MG11102010); Fokontany Alarobia "
+                   "(Ambodimanga, MG31301001002). Précisez le pcode.",
+    })
     text = error_text(call(client, "find_place", {"query": "CENI", "area": "Alarobia"}))
-    assert "Commune Alarobia (Antananarivo-Avaradrano, pcode MG11102010)" in text
-    assert "Fokontany Alarobia (Toamasina I" in text
-    assert not any(r.url.path.endswith("/landmarks/resolve/") for r in api.requests)
+    assert "Commune Alarobia (Antananarivo-Avaradrano, MG11102010)" in text
+    assert "pass its pcode as area" in text
 
 
 def test_area_the_api_does_not_know_is_a_tool_error(client, api):
-    for path in ("communes", "fokontany", "districts"):
-        api.on(f"/geo/{path}/", {"count": 0, "results": []})
     api.on("/landmarks/resolve/", status=400, body={
         "status": "error", "code": "INVALID_PARAMS", "field": "within",
         "message": "Aucune zone ne s'appelle « Xyz ».",

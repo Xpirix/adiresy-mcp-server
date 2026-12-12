@@ -28,8 +28,6 @@ RADIUS_MAX_M = 500
 DEFAULT_RADIUS_M = 150
 LIMIT_MAX = 20
 DEFAULT_LIMIT = 5
-# Area names that match more units than this are listed as « too many ».
-AREA_CHOICES_SHOWN = 5
 
 
 def _hosts(value: str) -> list[str]:

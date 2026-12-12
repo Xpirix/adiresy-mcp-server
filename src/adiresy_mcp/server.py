@@ -1,10 +1,8 @@
 """The four tools (spec E). Each one validates its input, makes one API call
-with the caller's key (plus up to three Commune/Fokontany/District lookups
-when `area` is a name), and returns structured content with a short text
+with the caller's key, and returns structured content with a short text
 block for clients that only read text. Every code comes with its link."""
 
 import json
-import unicodedata
 from typing import Annotated
 from urllib.parse import quote
 
@@ -34,8 +32,6 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHin
 # Tests swap in an httpx.MockTransport here; None means the network.
 api_transport: httpx.AsyncBaseTransport | None = None
 
-AREA_LEVELS = (("commune", "communes"), ("fokontany", "fokontany"), ("district", "districts"))
-AREA_PARENT = {"commune": "district_name", "fokontany": "commune_name", "district": "region_name"}
 LEVEL_WORDS = {"commune": "Commune", "fokontany": "Fokontany", "district": "District"}
 
 
@@ -127,12 +123,6 @@ class DescribeResult(BaseModel):
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
 
-def fold(text: str) -> str:
-    text = unicodedata.normalize("NFD", text)
-    text = "".join(c for c in text if not unicodedata.combining(c))
-    return " ".join(text.lower().replace("-", " ").replace("'", " ").split())
-
-
 def metres(value) -> int | None:
     """Whole metres: the reverse endpoint measures to the footprint edge."""
     return None if value is None else int(round(value))
@@ -161,38 +151,15 @@ def _key(ctx: Context, settings: Settings) -> str:
     return key
 
 
-async def resolve_area(api: AdiresyClient, area: str) -> str:
+def within_for(area: str) -> str:
     """The `within` the resolver gets: always a strict filter.
 
-    A pcode, or the pcode of the one unit with that exact name. A name no
-    unit has exactly (« Antananarivo », « Tana ») goes to the API as is: it
-    reads town names as their Districts, and refuses an unknown one. Several
-    units with that name are a tool error listing them, so the model can ask.
+    A pcode as is; a name goes to the API, which reads a town (« Antsirabe »,
+    « Tana ») as its Districts before any unit of that name, takes the one
+    unit with that exact name, and answers 400 listing them when several
+    have it (relayed as a tool error, so the model can ask).
     """
-    if validation.is_pcode(area):
-        return area.upper()
-    wanted = fold(area)
-    exact: list[dict] = []
-    for level, path in AREA_LEVELS:
-        page = await api.get(f"/geo/{path}/", {"search": area, "page_size": 20})
-        for row in (page or {}).get("results", []):
-            if fold(row.get("name", "")) == wanted:
-                exact.append({"level": level, **row})
-    if len(exact) == 1:
-        return exact[0]["pcode"]
-    if len(exact) > 1:
-        shown = exact[: config.AREA_CHOICES_SHOWN]
-        listed = "; ".join(
-            f"{LEVEL_WORDS[u['level']]} {u['name']} ({u.get(AREA_PARENT[u['level']]) or '?'}, "
-            f"pcode {u['pcode']})"
-            for u in shown
-        )
-        more = f" and {len(exact) - len(shown)} more" if len(exact) > len(shown) else ""
-        raise ToolError(
-            f"Several places are named « {area} »: {listed}{more}. Ask the person which one, "
-            "then pass its pcode as area."
-        )
-    return area
+    return area.upper() if validation.is_pcode(area) else area
 
 
 def _landmarks(items: list[dict]) -> list[Landmark]:
@@ -286,7 +253,7 @@ def build_server(settings: Settings | None = None) -> FastMCP:
         except validation.InvalidInput as exc:
             raise ToolError(str(exc)) from None
         async with client(ctx) as api:
-            within = await resolve_area(api, area_text) if area_text else None
+            within = within_for(area_text) if area_text else None
             data = await api.get("/landmarks/resolve/", {
                 "q": q, "within": within, "candidates": n,
                 "near": f"{near[0]},{near[1]}" if near else None,
