@@ -8,6 +8,7 @@ the caller's quota; keep them equal to the API's documented maxima.
 
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 
 DEFAULT_API_URL = "http://127.0.0.1:8000"
 DEFAULT_SITE_URL = "https://adiresy.mg"
@@ -17,6 +18,10 @@ DEFAULT_TIMEOUT_S = 10.0
 # Host headers the service answers to (DNS rebinding protection). nginx
 # forwards the public host; local runs use loopback.
 DEFAULT_ALLOWED_HOSTS = "adiresy.mg,www.adiresy.mg,localhost:*,127.0.0.1:*"
+# The map widget, built by mcp/widget (`npm run build`). Nix sets
+# ADIRESY_MCP_WIDGET to its own build. Without the file the tools still
+# answer, with text and links only.
+DEFAULT_WIDGET_PATH = Path(__file__).parent / "static" / "map.html"
 
 # Input bounds: the API's documented maxima (resolve, reverse, zone).
 QUERY_MIN_CHARS = 2
@@ -54,6 +59,7 @@ class Settings:
     # the reference resources over HTTP, which carry no caller headers. Tool
     # calls over HTTP always use the caller's key.
     service_key: str | None = None
+    widget_path: Path | None = DEFAULT_WIDGET_PATH
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -65,4 +71,5 @@ class Settings:
             timeout_s=float(os.environ.get("MCP_API_TIMEOUT_S", DEFAULT_TIMEOUT_S)),
             allowed_hosts=_hosts(os.environ.get("MCP_ALLOWED_HOSTS", DEFAULT_ALLOWED_HOSTS)),
             service_key=(os.environ.get("ADIRESY_API_KEY") or "").strip() or None,
+            widget_path=Path(os.environ.get("ADIRESY_MCP_WIDGET") or DEFAULT_WIDGET_PATH),
         )

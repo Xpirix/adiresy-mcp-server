@@ -3,3 +3,7 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+widget/node_modules/
+widget/dist/
+# Built by `npm run build` in widget/ (nix builds its own).
+src/adiresy_mcp/static/

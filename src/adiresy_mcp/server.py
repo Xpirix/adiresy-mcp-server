@@ -6,7 +6,7 @@ read text. All logic stays in the API; this service holds no data."""
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 
-from . import __version__, resources
+from . import __version__, resources, widget
 from .common import caller_key as _key  # noqa: F401 - kept for the stdio key test
 from .config import Settings
 from .tools import addresses, landmarks, search
@@ -54,14 +54,17 @@ def build_app(settings: Settings | None = None):
 
 def build_server(settings: Settings | None = None) -> MCPServer:
     settings = settings or Settings.from_env()
+    apps = widget.build_apps(settings)
     server = MCPServer(
         "Adiresy",
         instructions=INSTRUCTIONS,
         website_url=settings.site_url,
         version=__version__,
+        extensions=[apps] if apps else None,
     )
-    addresses.register(server, settings)
-    landmarks.register(server, settings)
+    ui = widget.ui_meta(apps)
+    addresses.register(server, settings, ui)
+    landmarks.register(server, settings, ui)
     search.register(server, settings)
     resources.register(server, settings)
     return server

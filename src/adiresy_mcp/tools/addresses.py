@@ -68,8 +68,11 @@ class PointResult(BaseModel):
     attribution: list[str]
 
 
-def register(server: MCPServer, settings: Settings) -> None:
+def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> None:
+    """`ui` binds the map tools to the widget (`_meta.ui`), when it is built."""
+
     @server.tool(
+        meta=ui,
         title="Look up an Adiresy code",
         annotations=READ_ONLY,
         description=(
@@ -159,6 +162,7 @@ def register(server: MCPServer, settings: Settings) -> None:
         return result(out, text)
 
     @server.tool(
+        meta=ui,
         title="Ground a point",
         annotations=READ_ONLY,
         description=(

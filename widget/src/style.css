@@ -1,0 +1,303 @@
+@import "leaflet/dist/leaflet.css";
+
+/* Neutrals come from the host (applyHostStyleVariables) so the card sits in
+   the chat; the accent, code segments and map highlight are Adiresy's tokens,
+   mirrored by hand from frontend/src/app/globals.css (an iframe cannot read
+   the site's CSS). */
+:root {
+  --bg: var(--color-background-primary, #ffffff);
+  --bg-2: var(--color-background-secondary, #f1f3f6);
+  --fg: var(--color-text-primary, #0b1220);
+  --fg-2: var(--color-text-secondary, #5b6474);
+  --line: var(--color-border-primary, #e4e7ec);
+  --brand: #0f766e;
+  --brand-hover: #115e59;
+  --brand-fg: #ffffff;
+  --brand-subtle: #e6f4f1;
+  --highlight: #ea580c;
+  --seg-d: #0f766e;
+  --seg-c: #0a5546;
+  --seg-s: #1d4ed8;
+  --foreground: var(--fg);
+  --radius: var(--border-radius-md, 8px);
+  color-scheme: light;
+  font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+}
+
+[data-theme="dark"] {
+  --bg: var(--color-background-primary, #121826);
+  --bg-2: var(--color-background-secondary, #1a2232);
+  --fg: var(--color-text-primary, #e6e9ef);
+  --fg-2: var(--color-text-secondary, #98a2b3);
+  --line: var(--color-border-primary, #263042);
+  --brand: #22c3b4;
+  --brand-hover: #2dd4bf;
+  --brand-fg: #0b1220;
+  --brand-subtle: #0b2b28;
+  --highlight: #fb923c;
+  --seg-d: #22c3b4;
+  --seg-c: #4ade80;
+  --seg-s: #60a5fa;
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+}
+
+.map {
+  height: 280px;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--fg-2);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The code in its District / Commune / building colours, as on the site. */
+.code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.code-lg {
+  font-size: 20px;
+}
+.code-sm {
+  font-size: 14px;
+}
+.seg-d {
+  color: var(--seg-d);
+}
+.seg-c {
+  color: var(--seg-c);
+}
+.seg-s {
+  color: var(--seg-s);
+}
+.dash {
+  margin: 0 1px;
+  color: var(--fg-2);
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--brand-subtle);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-primary {
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+.btn-ghost {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--fg);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--bg-2);
+}
+.btn:active:not(:disabled),
+.row:active {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Lists: picking a row is the action (codes to pick, numbered landmarks). */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 196px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row:hover {
+  background: var(--bg-2);
+}
+.row[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-subtle);
+}
+.row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.name {
+  font-weight: 600;
+}
+
+.num-chip,
+.num span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-fg);
+  font-size: 12px;
+  font-weight: 700;
+}
+.num-chip {
+  flex: none;
+}
+.num span {
+  border: 2px solid var(--bg);
+}
+
+/* Status line under the panel: what a tap or « Me localiser » did. */
+.note {
+  margin: 0;
+  padding: 0 14px 12px;
+  color: var(--fg-2);
+  font-size: 13px;
+}
+.note:empty {
+  display: none;
+}
+
+
+/* Leaflet, in the card's colours and with 44 px targets. */
+.leaflet-container {
+  background: var(--bg-2);
+  font: inherit;
+}
+.leaflet-bar a,
+.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 44px;
+}
+.leaflet-bar a:hover {
+  background: var(--bg-2);
+}
+.leaflet-control-attribution {
+  font-size: 11px;
+}
+[data-theme="dark"] .leaflet-control-attribution {
+  background: rgba(18, 24, 38, 0.85);
+  color: #c9d1dd;
+}
+.leaflet-tooltip {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+.leaflet-interactive {
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .map {
+    height: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+  .btn:active:not(:disabled),
+  .row:active {
+    transform: none;
+  }
+}

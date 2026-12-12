@@ -8,7 +8,7 @@ import httpx
 import pytest
 from starlette.testclient import TestClient
 
-from adiresy_mcp import common, resources
+from adiresy_mcp import common, resources, widget
 from adiresy_mcp import server as srv
 from adiresy_mcp.config import Settings
 
@@ -16,6 +16,7 @@ SETTINGS = Settings(
     api_url="http://api.test",
     site_url="https://adiresy.mg",
     allowed_hosts=["testserver"],
+    widget_path=None,  # the map has its own tests below
 )
 KEY = {"X-Adiresy-Key": "k-123"}
 
@@ -265,7 +266,7 @@ class _NoHeaders:
 
 @pytest.mark.parametrize(("service_key", "expected"), [("k-local", "k-local"), (None, None)])
 def test_stdio_uses_the_environment_key(service_key, expected):
-    settings = Settings(api_url="http://api.test", service_key=service_key)
+    settings = Settings(api_url="http://api.test", service_key=service_key, widget_path=None)
     if expected:
         assert srv._key(_NoHeaders(), settings) == expected
     else:
@@ -794,7 +795,9 @@ def test_code_format_needs_no_api(client, api):
 
 def test_resource_reads_with_the_servers_own_key(api):
     api.on("/landmarks/classes/", [{"key": "amenity/marketplace", "label": "Marché"}])
-    settings = Settings(api_url="http://api.test", allowed_hosts=["testserver"], service_key="own")
+    settings = Settings(
+        api_url="http://api.test", allowed_hosts=["testserver"], service_key="own", widget_path=None
+    )
     with TestClient(srv.build_app(settings)) as c:
         res = rpc(c, "resources/read", {"uri": "adiresy://landmark-classes"})
     assert "Marché" in res["contents"][0]["text"]
@@ -813,3 +816,90 @@ def test_resource_without_a_server_key_points_to_the_tool(client, api):
         headers={"Accept": "application/json, text/event-stream"},
     )
     assert "read_resource" in response.text
+
+
+# ── The map widget (MCP Apps) ────────────────────────────────────────────────
+
+MAP_TOOLS = {"resolve_code", "locate_point", "find_landmark", "zone_around"}
+
+
+@pytest.fixture
+def map_client(tmp_path):
+    page = tmp_path / "map.html"
+    page.write_text("<html><script>const SITE='__ADIRESY_SITE__'</script></html>")
+    settings = Settings(
+        api_url="http://api.test",
+        site_url="https://adiresy.mg",
+        allowed_hosts=["testserver"],
+        widget_path=page,
+    )
+    with TestClient(srv.build_app(settings)) as c:
+        yield c
+
+
+def test_map_tools_point_at_the_widget(map_client):
+    tools = {t["name"]: t for t in rpc(map_client, "tools/list", {})["tools"]}
+    for name in MAP_TOOLS:
+        assert tools[name]["_meta"]["ui"] == {"resourceUri": widget.MAP_URI}
+    for name in ("pick_building", "map_shapes"):
+        assert tools[name]["_meta"]["ui"]["visibility"] == ["app"]
+    assert "_meta" not in tools["search"] or not tools["search"]["_meta"]
+
+
+def test_widget_resource_has_the_site_and_csp(map_client):
+    res = rpc(map_client, "resources/read", {"uri": widget.MAP_URI})["contents"][0]
+    assert res["mimeType"] == "text/html;profile=mcp-app"
+    assert "const SITE='https://adiresy.mg'" in res["text"]
+    ui = res["_meta"]["ui"]
+    assert ui["csp"] == {"resourceDomains": ["https://adiresy.mg"]}
+    assert "geolocation" in ui["permissions"]
+
+
+def test_without_a_built_widget_tools_carry_no_map(client):
+    tools = {t["name"]: t for t in rpc(client, "tools/list", {})["tools"]}
+    assert "pick_building" not in tools
+    assert not (tools["resolve_code"].get("_meta") or {}).get("ui")
+
+
+def test_pick_building_reads_the_footprint(map_client, api):
+    footprint = {"type": "Polygon", "coordinates": [[[47.5, -18.9], [47.5001, -18.9]]]}
+    api.on(
+        "/addresses/reverse/",
+        {
+            "canonical_code": "101-ARR6-50418",
+            "latitude": -18.92,
+            "longitude": 47.53,
+            "match": "inside",
+            "is_verified": False,
+            "fokontany_name": "Andohalo",
+            "footprint": footprint,
+        },
+    )
+    out = call(map_client, "pick_building", {"lat": -18.92, "lng": 47.53})["structuredContent"]
+    assert api.params() == {"lat": "-18.92", "lng": "47.53", "radius": "30", "include": "footprint"}
+    assert out["code"] == "101-ARR6-50418" and out["inside"] is True
+    assert out["footprint"] == footprint and out["url"] == "https://adiresy.mg/101-ARR6-50418"
+
+
+def test_pick_building_misses_without_error(map_client, api):
+    out = call(map_client, "pick_building", {"lat": -18.92, "lng": 47.53})
+    assert not out.get("isError") and out["structuredContent"]["code"] is None
+
+
+def test_map_shapes_reads_footprint_and_outline(map_client, api):
+    api.on(
+        "/addresses/101-ARR6-50418/",
+        {
+            "canonical_code": "101-ARR6-50418",
+            "footprint": {"type": "Polygon", "coordinates": []},
+            "context": {"admin": ADMIN},
+        },
+    )
+    api.on("/geo/fokontany/MG11101006001/geometry/", {"type": "MultiPolygon", "coordinates": []})
+    out = call(map_client, "map_shapes", {"code": "101-ARR6-50418"})["structuredContent"]
+    assert out["outline"]["type"] == "MultiPolygon"
+    assert out["footprint"]["type"] == "Polygon"
+    assert [r.url.path for r in api.requests] == [
+        "/api/v1/addresses/101-ARR6-50418/",
+        "/api/v1/geo/fokontany/MG11101006001/geometry/",
+    ]

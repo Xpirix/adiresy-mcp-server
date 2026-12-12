@@ -180,8 +180,11 @@ def _candidate(c: dict, settings: Settings) -> Candidate:
     )
 
 
-def register(server: MCPServer, settings: Settings) -> None:
+def register(server: MCPServer, settings: Settings, ui: dict | None = None) -> None:
+    """`ui` binds the map tools to the widget (`_meta.ui`), when it is built."""
+
     @server.tool(
+        meta=ui,
         title="Find a landmark described in words",
         annotations=READ_ONLY,
         description=(
@@ -274,6 +277,7 @@ def register(server: MCPServer, settings: Settings) -> None:
         return result(out, _find_text(out))
 
     @server.tool(
+        meta=ui,
         title="The zone around a landmark",
         annotations=READ_ONLY,
         description=(

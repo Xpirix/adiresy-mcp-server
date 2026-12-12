@@ -52,6 +52,8 @@ class Code(BaseModel):
     url: str = Field(description="Opens the building on the map, with « Itinéraire ».")
     distance_m: int | None = None
     is_verified: bool = False
+    lat: float | None = None
+    lng: float | None = None
 
 
 class Landmark(BaseModel):
@@ -109,6 +111,8 @@ def code_row(row: dict, settings: Settings) -> Code:
         url=row.get("url") or code_url(settings, row["code"]),
         distance_m=metres(row.get("distance_m")),
         is_verified=bool(row.get("is_verified")),
+        lat=row.get("lat"),
+        lng=row.get("lng"),
     )
 
 
