@@ -25,12 +25,12 @@
    "body": {
     "status": "ok",
     "data": {
-     "id": "4a38c9cf-db03-4811-a43e-72b89f0c5bf1",
+     "id": "8651da1c-e3ce-42f3-b00b-195bfa63599d",
      "canonical_code": "101-ARR6-50418",
      "district_code": "101",
      "commune_short": "ARR6",
      "serial": 50418,
-     "fokontany": "51a3c0d0-837d-47c6-9671-2165dfcc6c1c",
+     "fokontany": "e17ee0a4-fa3e-4ffe-b34d-19ac82980b59",
      "fokontany_name": "Ambohimanarina",
      "commune_name": "6e Arrondissement",
      "district_name": "Antananarivo-Renivohitra",
@@ -40,7 +40,7 @@
      "landmark_ref": "",
      "is_verified": false,
      "notes": "",
-     "building_id": "6fbde420-cc97-4e80-a318-72722e73911c",
+     "building_id": "a737f831-2004-4b73-8715-bc3e0795aef6",
      "context": {
       "admin": {
        "region": {
@@ -63,26 +63,9 @@
       },
       "sentence_fr": "Fokontany Ambohimanarina, 150 m au sud-est d'Église FJKM Ambohimanarina, à 220 m au sud de la RN 4",
       "road": null,
-      "hazards": {
-       "flood": {
-        "level": 3,
-        "label_fr": "élevé",
-        "label_mg": "avo"
-       },
-       "landslide": {
-        "level": 0,
-        "label_fr": "nul",
-        "label_mg": "tsy misy"
-       },
-       "scale": "0 (nul) à 4 (très élevé)",
-       "level_of": "fokontany",
-       "note_fr": "Niveau du Fokontany entier (BNGRC), pas du bâtiment : une maison sur une hauteur peut être hors d'eau dans un Fokontany à risque, et l'inverse.",
-       "source": "BNGRC"
-      },
       "attribution": [
        "Données © contributeurs OpenStreetMap",
-       "Limites administratives : BNGRC / OCHA-FISS (cod-ab-mdg, CC BY 3.0 IGO), adaptées par Adiresy (Communes selon le décret n°2015-592, 24 Régions).",
-       "BNGRC"
+       "Limites administratives : BNGRC / OCHA-FISS (cod-ab-mdg, CC BY 3.0 IGO), adaptées par Adiresy (Communes selon le décret n°2015-592, 24 Régions)."
       ]
      }
     }

@@ -129,16 +129,10 @@ def road(data: dict | None) -> Road | None:
     )
 
 
-# The API credits BNGRC for the Fokontany hazards it sends; the tools leave
-# the hazards out for now, so the credit goes with them.
-_DROPPED_CREDITS = ("flood and landslide",)
-
-
 def attribution(value) -> list[str]:
     if not value:
         return []
-    lines = [value] if isinstance(value, str) else list(value)
-    return [line for line in lines if not line.lower().startswith(_DROPPED_CREDITS)]
+    return [value] if isinstance(value, str) else list(value)
 
 
 # ── Text helpers ─────────────────────────────────────────────────────────────
