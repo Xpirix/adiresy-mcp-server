@@ -107,18 +107,9 @@ LANDMARKS = {
     "attribution": OSM,
 }
 ROAD = {"class": "local", "label": "Petite rue", "name": None, "distance_m": 9.6}
-HAZARDS = {
-    "flood": {"level": 2, "label_fr": "moyen", "label_mg": "antonony"},
-    "landslide": {"level": 0, "label_fr": "nul", "label_mg": "tsy misy"},
-    "scale": "0 (nul) à 4 (très élevé)",
-    "level_of": "fokontany",
-    "note_fr": "Niveau du Fokontany entier (BNGRC), pas du bâtiment.",
-    "source": "BNGRC",
-}
 CONTEXT = {
     "admin": ADMIN,
     "road": ROAD,
-    "hazards": HAZARDS,
     "attribution": [OSM],
     "sentence_fr": "Fokontany Andohalo, 47 m au sud du Lycée Andohalo, sur une petite rue",
 }
@@ -779,7 +770,6 @@ def test_locate_point(client, api):
             ],
             "landmarks": LANDMARKS,
             "road": ROAD,
-            "hazards": HAZARDS,
             "attribution": [OSM],
         },
     )
@@ -787,10 +777,8 @@ def test_locate_point(client, api):
     out = res["structuredContent"]
     assert out["codes"][0]["distance_m"] == 0
     assert out["road"] == {"tier": "local", "label": "Petite rue", "name": None, "distance_m": 10}
-    assert "hazards" not in out
-    assert common.attribution([OSM, "Flood and landslide risk indices: BNGRC."]) == [OSM]
     text = res["content"][0]["text"]
-    assert "Road: Petite rue." in text and "flood" not in text.lower()
+    assert "Road: Petite rue." in text
 
 
 def test_locate_point_outside_madagascar(client, api):
@@ -802,7 +790,6 @@ def test_locate_point_outside_madagascar(client, api):
             "codes": [],
             "landmarks": {},
             "road": None,
-            "hazards": None,
             "attribution": [],
         },
     )
@@ -820,8 +807,7 @@ def test_resolve_code_reads_a_link_and_the_context(client, api):
     assert out["url"] == "https://adiresy.mg/101-ARR6-50418"
     text = res["content"][0]["text"]
     assert text.startswith("101-ARR6-50418: Fokontany Andohalo, Commune 6e Arrondissement")
-    # The API sends the Fokontany hazards; the MCP leaves them out for now.
-    assert "Verified" in text and "BNGRC" not in text and "hazards" not in out
+    assert "Verified" in text
 
 
 def test_describe_address_marks_malagasy_as_draft(client, api):
@@ -976,8 +962,6 @@ def test_describe_area(client, api):
             "admin": {**ADMIN, "fokontany": None},
             "counts": {"fokontany": 22},
             "buildings": 40000,
-            "population": {"year": 2022, "value": 150000},
-            "hazards": {"fokontany_flood_high": 3},
             "roads": [{"class": "local", "label": "Petite rue"}],
             "landmarks": [{"name": "Lycée Andohalo"}],
             "attribution": [OSM],
@@ -986,10 +970,9 @@ def test_describe_area(client, api):
     res = call(client, "describe_area", {"area": "mg11101006"})
     out = res["structuredContent"]
     assert out["roads"] == ["Petite rue"] and out["counts"] == {"fokontany": 22}
-    assert "hazards" not in out
     text = res["content"][0]["text"]
     assert text.startswith("Commune 6e Arrondissement (MG11101006).")
-    assert "40000 buildings, 150000 people (2022), 22 fokontany." in text
+    assert "40000 buildings, 22 fokontany." in text
 
 
 # ── send_feedback ────────────────────────────────────────────────────────────

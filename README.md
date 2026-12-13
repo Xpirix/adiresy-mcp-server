@@ -112,7 +112,7 @@ Ask in French, Malagasy or English; the assistant answers in the same language.
 
 ### Areas
 
-- « Décris le Fokontany Anjanahary IIn : population, repères, types de routes. »
+- « Décris le Fokontany Anjanahary IIn : bâtiments, repères, types de routes. »
 - « Dans quelle Commune et quel District se trouve Ambohimangakely ? »
 - "I'm at -21.4527, 47.0857. What do I write on the survey form for Commune and Fokontany?"
 - « Quelles abréviations de Commune existent dans le District d'Antsirabe I ? »

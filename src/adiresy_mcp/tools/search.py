@@ -61,7 +61,6 @@ class AreaResult(BaseModel):
     admin: Admin
     counts: dict[str, int] = Field(description="Units inside: fokontany, communes, districts.")
     buildings: int | None = None
-    population: dict[str, int] | None = Field(None, description="{year, value}.")
     roads: list[str] = Field(description="Road tiers present (Commune and Fokontany).")
     landmarks: list[dict[str, Any]] = Field(
         description="Most prominent landmarks, with code links."
@@ -253,7 +252,6 @@ def register(server: MCPServer, settings: Settings) -> None:
             admin=admin(data.get("admin")),
             counts=data.get("counts") or {},
             buildings=data.get("buildings"),
-            population=data.get("population"),
             roads=[r["label"] for r in data.get("roads", [])],
             landmarks=data.get("landmarks", []),
             attribution=attribution(data.get("attribution")),
@@ -265,8 +263,6 @@ def register(server: MCPServer, settings: Settings) -> None:
         facts = []
         if out.buildings is not None:
             facts.append(f"{out.buildings} buildings")
-        if out.population:
-            facts.append(f"{out.population['value']} people ({out.population['year']})")
         facts += [f"{v} {k}" for k, v in out.counts.items() if k != out.level]
         if facts:
             lines.append(", ".join(facts) + ".")
