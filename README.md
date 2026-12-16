@@ -12,6 +12,8 @@ go from someone's words to a landmark and the zone around it, let the person
 tap their own building on a map, and plan routes and delivery rounds with
 directions given by landmark and kind of road.
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/xpirix-adiresy-mcp-server-v27usz?v=c5556747b692db5eabca8e1257c45697)](https://m8ven.ai/mcp/xpirix-adiresy-mcp-server-v27usz?s=readme)
+
 ## Connect
 
 The server runs at:
